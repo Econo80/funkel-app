@@ -3469,6 +3469,90 @@
         }
       }
     },
+    "gate.unlock.faceID": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Face ID entsperren"
+          }
+        }
+      }
+    },
+    "gate.unlock.failed": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "gate.unlock.message": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für Erwachsene: Entsperre mit Face ID oder dem Code dieses Geräts."
+          }
+        }
+      }
+    },
+    "gate.unlock.opticID": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Optic ID entsperren"
+          }
+        }
+      }
+    },
+    "gate.unlock.passcode": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Gerätecode entsperren"
+          }
+        }
+      }
+    },
+    "gate.unlock.reason": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich für Erwachsene öffnen"
+          }
+        }
+      }
+    },
+    "gate.unlock.touchID": {
+      "comment": "UI text. (Grown-up gate: unlock with the device lock.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Touch ID entsperren"
+          }
+        }
+      }
+    },
     "gate.wrong": {
       "comment": "Grown-up gate after a wrong answer.",
       "extractionState": "manual",

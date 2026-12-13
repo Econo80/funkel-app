@@ -1,6 +1,9 @@
+import LocalAuthentication
 import SwiftUI
 
-/// Shows the maths gate first and `content` once it's solved.
+/// Shows a lock first and `content` once a grown-up has unlocked it:
+/// with Face ID, Touch ID or the device's passcode when the device has one
+/// (children can work out maths questions), otherwise with the maths gate.
 /// Present it in a sheet: `GrownUpGate { GrownUpsView() }`.
 struct GrownUpGate<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -12,17 +15,126 @@ struct GrownUpGate<Content: View>: View {
         if isUnlocked {
             content()
                 .transition(.opacity)
+        } else if DeviceLock.isAvailable {
+            DeviceLockGateView(onUnlock: unlock, onCancel: { dismiss() })
         } else {
-            GateView(
-                onUnlock: { withAnimation(.easeInOut(duration: 0.25)) { isUnlocked = true } },
-                onCancel: { dismiss() }
-            )
+            GateView(onUnlock: unlock, onCancel: { dismiss() })
+        }
+    }
+
+    private func unlock() {
+        withAnimation(.easeInOut(duration: 0.25)) { isUnlocked = true }
+    }
+}
+
+/// The device's own lock: Face ID or Touch ID, with the device passcode as the
+/// fallback. Not in UI tests, which use the maths gate.
+enum DeviceLock {
+    enum Kind { case faceID, touchID, opticID, passcode }
+
+    static var isAvailable: Bool {
+        guard !AppLaunch.isUITesting else { return false }
+        var error: NSError?
+        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+    }
+
+    static var kind: Kind {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { return .passcode }
+        switch context.biometryType {
+        case .faceID: return .faceID
+        case .touchID: return .touchID
+        case .opticID: return .opticID
+        default: return .passcode
+        }
+    }
+
+    /// Asks the system; true once the grown-up has unlocked.
+    static func unlock() async -> Bool {
+        let context = LAContext()
+        context.localizedCancelTitle = String(localized: "editor.cancel")
+        do {
+            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "gate.unlock.reason"))
+        } catch {
+            return false
         }
     }
 }
 
-/// "Nur für Erwachsene": solve 14 × 7 to continue. A wrong answer quietly
-/// swaps in a new question.
+/// "Nur für Erwachsene": unlock with Face ID (or Touch ID / the passcode).
+/// Asks right away; a button asks again after a cancel.
+struct DeviceLockGateView: View {
+    let onUnlock: () -> Void
+    let onCancel: () -> Void
+
+    @State private var isAsking = false
+    @State private var failed = false
+
+    private var buttonTitle: LocalizedStringKey {
+        switch DeviceLock.kind {
+        case .faceID: "gate.unlock.faceID"
+        case .touchID: "gate.unlock.touchID"
+        case .opticID: "gate.unlock.opticID"
+        case .passcode: "gate.unlock.passcode"
+        }
+    }
+
+    private var symbol: String {
+        switch DeviceLock.kind {
+        case .faceID: "faceid"
+        case .touchID: "touchid"
+        case .opticID: "opticid"
+        case .passcode: "lock.fill"
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                Spacer(minLength: 0)
+                Image(systemName: symbol)
+                    .font(.system(size: 56, weight: .semibold))
+                    .foregroundStyle(Palette.ink.opacity(0.75))
+                    .accessibilityHidden(true)
+                Text("gate.title")
+                    .font(.funkelTitle)
+                    .foregroundStyle(Palette.ink)
+                Text(failed ? LocalizedStringKey("gate.unlock.failed") : LocalizedStringKey("gate.unlock.message"))
+                    .font(.funkelBody)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                BigButton(title: buttonTitle, systemImage: symbol, color: Palette.ink, action: ask)
+                    .disabled(isAsking)
+                    .accessibilityIdentifier("gate-device-unlock")
+                Spacer(minLength: 0)
+            }
+            .padding(24)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+            .background(Palette.background.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("editor.cancel", action: onCancel)
+                }
+            }
+        }
+        .task { ask() }
+    }
+
+    private func ask() {
+        guard !isAsking else { return }
+        isAsking = true
+        Task {
+            let ok = await DeviceLock.unlock()
+            isAsking = false
+            if ok { onUnlock() } else { failed = true }
+        }
+    }
+}
+
+/// "Nur für Erwachsene" without a device lock: solve 14 × 7 to continue. A
+/// wrong answer quietly swaps in a new question.
 struct GateView: View {
     let onUnlock: () -> Void
     let onCancel: () -> Void
