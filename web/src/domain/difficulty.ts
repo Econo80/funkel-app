@@ -68,6 +68,8 @@ export const Tuning = {
   /** Once this many years ahead, every step up is halved: the higher, the slower. */
   slowerFromAdjustment: 2,
   slowerFactor: 0.5,
+  /** A subject this many years below the child's other subjects catches up: a good round closes half the gap. */
+  catchUpGap: 1,
   adjustmentStepDown: 0.3,
   promoteThreshold: 0.9,
   easeThreshold: 0.5,
@@ -245,7 +247,7 @@ export interface Adaptivity {
  * from two years ahead every step up is halved; under 50 % steps back down
  * and ends the run.
  */
-export function nextAdaptivity(current: Adaptivity, correct: number, total: number): Adaptivity & { boosted: boolean } {
+export function nextAdaptivity(current: Adaptivity, correct: number, total: number, catchUpTo?: number): Adaptivity & { boosted: boolean } {
   if (total <= 0) return { ...current, boosted: false };
   const score = correct / total;
   const perfectRounds = score >= 1 ? current.perfectRounds + 1 : 0;
@@ -255,6 +257,10 @@ export function nextAdaptivity(current: Adaptivity, correct: number, total: numb
   if (boosted) next += Tuning.boostStepUp * slower;
   else if (score >= Tuning.promoteThreshold) next += Tuning.adjustmentStepUp * slower;
   else if (score < Tuning.easeThreshold) next -= Tuning.adjustmentStepDown;
+  // Far behind the child's other subjects (a new subject like Denken): a good round closes half the gap.
+  if (score >= Tuning.promoteThreshold && catchUpTo !== undefined && catchUpTo - current.adjustment >= Tuning.catchUpGap) {
+    next = Math.max(next, current.adjustment + (catchUpTo - current.adjustment) / 2);
+  }
   return { adjustment: clamp(next, -Tuning.maxAdjustment, Tuning.maxAdjustmentUp), perfectRounds, boosted };
 }
 

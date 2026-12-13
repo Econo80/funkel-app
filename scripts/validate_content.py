@@ -41,6 +41,7 @@ REQUIRED_PHRASES = {
     "logic": [
         "logic.pattern", "logic.patternGap", "logic.oddOneOut", "logic.oddOneOut.explain",
         "logic.numbers", "logic.numbersGap", "logic.matrix", "logic.analogy",
+        "logic.symbolMath", "logic.numberGrid",
     ],
 }
 

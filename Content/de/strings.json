@@ -37,5 +37,7 @@
   "logic.numbers": "Welche Zahl kommt als Nächstes?",
   "logic.numbersGap": "Welche Zahl fehlt?",
   "logic.matrix": "Welches Bild fehlt im Feld?",
-  "logic.analogy": "Was passt? Mach es gleich wie im Beispiel."
+  "logic.analogy": "Was passt? Mach es gleich wie im Beispiel.",
+  "logic.symbolMath": "Jedes Bild ist eine Zahl. Welche Zahl gehört zum Fragezeichen?",
+  "logic.numberGrid": "In jeder Reihe gilt die gleiche Regel. Welche Zahl fehlt?"
 }

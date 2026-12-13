@@ -4405,6 +4405,18 @@
         }
       }
     },
+    "skill.numberGrid": {
+      "comment": "Skill name. (Weekly overview: kind of question.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlen-Felder"
+          }
+        }
+      }
+    },
     "skill.numberHouse": {
       "comment": "Skill name. (Weekly overview: kind of question.)",
       "extractionState": "manual",
@@ -4557,6 +4569,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minus"
+          }
+        }
+      }
+    },
+    "skill.symbolMath": {
+      "comment": "Skill name. (Weekly overview: kind of question.)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilder-Rechnen"
           }
         }
       }

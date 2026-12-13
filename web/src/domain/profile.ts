@@ -229,9 +229,22 @@ export function createProfile(settings: ProfileSettings, now = new Date()): Prof
  * Each subject keeps its own level. Subjects without one start from the
  * profile-wide adjustment that older versions of the app shared across subjects.
  */
+/** The average level (years above or below the age) of the child's other subjects in this language, if any have one. */
+export function otherSubjectsLevel(p: Profile, languageCode: string, subjectId: string): number | undefined {
+  const levels = Object.entries(p.progress)
+    .filter(([key, v]) => key.startsWith(`${languageCode}/`) && key !== progressKey(languageCode, subjectId) && v.adjustment !== undefined)
+    .map(([, v]) => v.adjustment!);
+  return levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : undefined;
+}
+
+/** A subject's level; a subject never played starts where the child's other subjects are. */
 export function subjectAdaptivity(p: Profile, languageCode: string, subjectId: string): Adaptivity {
   const progress = p.progress[progressKey(languageCode, subjectId)];
-  return { adjustment: progress?.adjustment ?? p.difficultyAdjustment, perfectRounds: progress?.perfectRounds ?? 0 };
+  if (!progress) {
+    const others = otherSubjectsLevel(p, languageCode, subjectId);
+    return { adjustment: others !== undefined ? Math.round(others * 2) / 2 : p.difficultyAdjustment, perfectRounds: 0 };
+  }
+  return { adjustment: progress.adjustment ?? p.difficultyAdjustment, perfectRounds: progress.perfectRounds ?? 0 };
 }
 
 export function subjectDifficulty(p: Profile, languageCode: string, subjectId: string) {
@@ -477,7 +490,8 @@ export function recordRound(p: Profile, outcome: RoundOutcome, now = new Date())
   const previous: SubjectProgress = p.progress[key] ?? {
     roundsPlayed: 0, questionsAnswered: 0, correctAnswers: 0, stars: 0, recentCorrectContentIds: [],
   };
-  const level = nextAdaptivity(subjectAdaptivity(p, outcome.languageCode, outcome.subjectId), outcome.correct, outcome.total);
+  const level = nextAdaptivity(subjectAdaptivity(p, outcome.languageCode, outcome.subjectId), outcome.correct, outcome.total,
+    otherSubjectsLevel(p, outcome.languageCode, outcome.subjectId));
 
   const profile: Profile = {
     ...p,

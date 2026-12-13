@@ -119,7 +119,8 @@ describe("progress and settings (mirrors RoundFlowTests + GrownUpsTests)", () =>
     expect(subjectAdaptivity(p, "de", "maths").perfectRounds).toBe(3);
     expect(subjectLevelAge(p, "de", "maths")).toBeCloseTo(5.75);
     expect(subjectDifficulty(p, "de", "maths").effectiveAge).toBeCloseTo(5.75);
-    expect(subjectAdaptivity(p, "de", "vocabulary").adjustment).toBe(0.3);
+    // A subject never played starts at the level of the others (rounded to half years).
+    expect(subjectAdaptivity(p, "de", "vocabulary").adjustment).toBe(1);
 
     // A new age starts every subject from the real age again.
     const older = applySettings(p, { ...p, age: 6 });
@@ -195,7 +196,8 @@ describe("grown-up controls (web)", () => {
     expect(subjectLevelAge(harder, "de", "maths")).toBe(9.5);
     expect(harder.progress["de/maths"]).toMatchObject({ roundsPlayed: 1, correctAnswers: 10, recentCorrectContentIds: ["x"] });
     expect(harder).toMatchObject({ totalStars: played.totalStars, currentStreak: played.currentStreak, rounds: played.rounds });
-    expect(subjectAdaptivity(harder, "de", "vocabulary").adjustment).toBe(0);
+    expect(harder.progress["de/vocabulary"]).toBeUndefined();
+    expect(subjectAdaptivity(harder, "de", "vocabulary").adjustment).toBe(1.5); // starts where maths is
     // Limits: −1.5 … +5 years, in half years.
     expect(subjectAdaptivity(setSubjectAdjustment(harder, "de", "maths", 9), "de", "maths").adjustment).toBe(5);
     expect(subjectAdaptivity(setSubjectAdjustment(harder, "de", "maths", -0.7), "de", "maths").adjustment).toBe(-0.5);

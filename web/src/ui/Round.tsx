@@ -11,6 +11,7 @@ import * as R from "../domain/round";
 import { playSound, speak, stopSpeaking, vibrate } from "../services/feedback";
 import { t } from "../services/i18n";
 import { providerFor } from "../providers";
+import { OPERATORS } from "../providers/logic";
 import { BigButton, CircleButton, Confetti, Pip, avatarColor, fittingFontSize } from "./components";
 
 const PRAISE = ["feedback.correct.1", "feedback.correct.2", "feedback.correct.3", "feedback.correct.4", "feedback.correct.5"];
@@ -246,7 +247,7 @@ function QuestionCard({ question, color, onListen }: { question: Question; color
       {visual?.kind === "copy" && <p class="copy-text" aria-hidden={label ? "true" : undefined}>{visual.text}</p>}
       {visual?.kind === "tiles" && (
         <div class={`visual-tiles${visual.columns ? " grid" : ""}`} style={visual.columns ? { gridTemplateColumns: `repeat(${visual.columns}, auto)` } : undefined} aria-hidden="true" data-testid="logic-tiles">
-          {visual.items.map((item, i) => <span key={i} class={`tile${item === "❓" ? " gap" : ""}${item === "➡️" ? " arrow" : ""}`}>{item}</span>)}
+          {visual.items.map((item, i) => <span key={i} class={`tile${item === "❓" ? " gap" : ""}${OPERATORS.includes(item) ? " arrow" : ""}${item === "" ? " blank" : ""}`}>{item}</span>)}
         </div>
       )}
       {visual?.kind === "equation" && <div class="visual-equation" style={{ color }} aria-hidden={label ? "true" : undefined}>{visual.text}</div>}

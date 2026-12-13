@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { difficultyForAge } from "../src/domain/difficulty";
-import { createProfile, defaultSettings } from "../src/domain/profile";
+import { createProfile, defaultSettings, recordRound, setSubjectAdjustment, subjectAdaptivity } from "../src/domain/profile";
 import { seededRng } from "../src/domain/random";
 import {
   TEST_QUESTIONS, canTakeTest, daysUntilTest, makeThinkingTest, recordThinkingTest, shouldStopTest, testLevelAge, testStepAges,
@@ -21,13 +21,13 @@ describe("Denken puzzles", () => {
       const questions = provider.makeQuestions(30, d, new Set(), rng);
       expect(questions.length).toBe(30);
       const kinds = new Set(questions.map((q) => q.skill));
-      if (age < 5.5) expect([...kinds].sort()).toEqual(["oddOneOut", "pattern"]);
-      if (age >= 9) expect(kinds.has("matrix") && kinds.has("numberSequence")).toBe(true);
+      if (age < 5) expect([...kinds].sort()).toEqual(["oddOneOut", "pattern"]);
+      if (age >= 9) expect(kinds.has("matrix") && kinds.has("numberSequence") && kinds.has("symbolMath") && kinds.has("numberGrid")).toBe(true);
       for (const q of questions) {
         if (q.format.kind === "multipleChoice") {
           const texts = q.format.options.map((o) => o.text);
           expect(new Set(texts).size, q.prompt).toBe(texts.length);
-          expect(texts.length).toBe(q.skill === "oddOneOut" ? 4 : d.answerOptionCount);
+          expect(texts.length).toBe(q.skill === "oddOneOut" || age >= 6 ? 4 : 3);
           expect(q.format.correctIndex).toBeGreaterThanOrEqual(0);
         } else {
           expect(q.format.kind).toBe("numberEntry");
@@ -40,7 +40,7 @@ describe("Denken puzzles", () => {
   it("builds 3×3 fields where the answer follows both rules (shape and colour)", async () => {
     const provider = await germanProvider("logic");
     const rng = seededRng(9);
-    for (const age of [7, 9]) {
+    for (const age of [6, 8]) {
       const matrices = provider.makeQuestions(40, difficultyForAge(age), new Set(), rng).filter((q) => q.skill === "matrix");
       expect(matrices.length).toBeGreaterThan(3);
       for (const q of matrices) {
@@ -50,7 +50,7 @@ describe("Denken puzzles", () => {
         for (let r = 0; r < 3; r++) {
           const row = cells.slice(r * 3, r * 3 + 3);
           const col = [cells[r], cells[r + 3], cells[r + 6]];
-          if (age >= 8) {
+          if (age >= 7) {
             // Every row and column has each shape and each colour once.
             for (const line of [row, col]) {
               expect(new Set(line.map(shapeOf)).size).toBe(3);
@@ -76,6 +76,83 @@ describe("Denken puzzles", () => {
       const steps = values.slice(1).map((v, i) => v - values[i]);
       expect(new Set(steps).size, q.visual.text).toBe(1); // under 8.5: always the same step
     }
+  });
+});
+
+describe("Denken gets harder with age", () => {
+  const kindsAt = async (age: number) => {
+    const questions = (await germanProvider("logic")).makeQuestions(60, difficultyForAge(age), new Set(), seededRng(age));
+    const count: Record<string, number> = {};
+    for (const q of questions) count[q.skill!] = (count[q.skill!] ?? 0) + 1;
+    return count;
+  };
+
+  it("gives a 7-year-old clearly different puzzles than a 5-year-old", async () => {
+    const five = await kindsAt(5), seven = await kindsAt(7);
+    expect(five.matrix ?? 0).toBe(0);
+    expect(five.analogy ?? 0).toBe(0);
+    expect(seven.matrix).toBeGreaterThan(5);
+    expect(seven.analogy).toBeGreaterThan(5);
+    expect((seven.pattern ?? 0) + (seven.oddOneOut ?? 0)).toBeLessThan((five.pattern ?? 0) + (five.oddOneOut ?? 0));
+    expect(seven.symbolMath ?? 0).toBe(0);
+    expect((await kindsAt(9)).numberGrid).toBeGreaterThan(3);
+  });
+
+  it("Bilder-Rechnen: the pictures' numbers make every line true", async () => {
+    const provider = await germanProvider("logic");
+    for (const age of [8, 11]) {
+      const puzzles = provider.makeQuestions(80, difficultyForAge(age), new Set(), seededRng(21)).filter((q) => q.skill === "symbolMath");
+      expect(puzzles.length).toBeGreaterThan(4);
+      for (const q of puzzles) {
+        if (q.visual?.kind !== "tiles") throw new Error("tiles");
+        const cols = q.visual.columns!;
+        const rows = Array.from({ length: q.visual.items.length / cols }, (_, r) => q.visual!.kind === "tiles" ? q.visual!.items.slice(r * cols, r * cols + cols).filter((x) => x !== "") : []);
+        const answer = q.format.kind === "numberEntry" ? q.format.answer : Number(q.format.kind === "multipleChoice" ? q.format.options[q.format.correctIndex].text : NaN);
+        // Solve: find each picture's value from the lines in order, then check the last line.
+        const value: Record<string, number> = {};
+        for (const row of rows.slice(0, -1)) {
+          const result = Number(row[row.length - 1]);
+          const terms = row.slice(0, -2);
+          const unknown = [...new Set(terms.filter((t, i) => i % 2 === 0 && value[t] === undefined))];
+          expect(unknown.length).toBe(1);
+          const n = terms.filter((t) => t === unknown[0]).length;
+          let known = 0;
+          terms.forEach((t, i) => { if (i % 2 === 0 && t !== unknown[0]) known += (i > 0 && terms[i - 1] === "−" ? -1 : 1) * value[t]; });
+          const sign = terms.indexOf(unknown[0]) > 0 && terms[terms.indexOf(unknown[0]) - 1] === "−" ? -1 : 1;
+          value[unknown[0]] = (result - known) / (sign * n);
+        }
+        const last = rows[rows.length - 1];
+        expect(value[last[0]], rows.map((r) => r.join(" ")).join(" | ")).toBe(answer);
+      }
+    }
+  });
+
+  it("Zahlen-Felder: every row follows the same rule", async () => {
+    const provider = await germanProvider("logic");
+    const grids = provider.makeQuestions(80, difficultyForAge(10), new Set(), seededRng(4)).filter((q) => q.skill === "numberGrid");
+    expect(grids.length).toBeGreaterThan(4);
+    for (const q of grids) {
+      if (q.visual?.kind !== "tiles") throw new Error("tiles");
+      const answer = q.format.kind === "numberEntry" ? q.format.answer : Number(q.format.kind === "multipleChoice" ? q.format.options[q.format.correctIndex].text : NaN);
+      const cells = q.visual.items.map((x) => (x === MISSING ? answer : Number(x)));
+      for (let r = 0; r < 3; r++) expect(cells[r * 3] + cells[r * 3 + 1]).toBe(cells[r * 3 + 2]); // under 11: sums
+    }
+  });
+
+  it("a subject far behind the others catches up quickly", () => {
+    const now = new Date(2026, 11, 13, 10);
+    let p = createProfile({ ...defaultSettings(), name: "Emil", age: 7 }, now);
+    p = setSubjectAdjustment(p, "de", "maths", 3);
+    p = setSubjectAdjustment(p, "de", "generalKnowledge", 2);
+    // Never played: starts at the others' level (2.5).
+    expect(subjectAdaptivity(p, "de", "logic").adjustment).toBe(2.5);
+    // Played at the real age and far behind: a good round closes half the gap.
+    p = setSubjectAdjustment(p, "de", "logic", 0);
+    const after = recordRound(p, { subjectId: "logic", languageCode: "de", correct: 10, total: 10, correctContentIds: [], effectiveAge: 7 }, now).profile;
+    expect(subjectAdaptivity(after, "de", "logic").adjustment).toBeCloseTo(1.25);
+    // A weak round doesn't jump.
+    const weak = recordRound(p, { subjectId: "logic", languageCode: "de", correct: 6, total: 10, correctContentIds: [], effectiveAge: 7 }, now).profile;
+    expect(subjectAdaptivity(weak, "de", "logic").adjustment).toBe(0);
   });
 });
 
