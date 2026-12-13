@@ -79,11 +79,29 @@ enum ProfileDefaults {
 }
 
 extension ChildProfile {
-    /// Each subject keeps its own level; subjects without one start from the
-    /// profile-wide adjustment that older versions shared across subjects.
+    /// The average level (years above or below the age) of the child's other
+    /// subjects in this language, if any have one.
+    func otherSubjectsLevel(language: String, subjectID: String) -> Double? {
+        let levels = progress
+            .filter { $0.languageCode == language && $0.subjectID != subjectID }
+            .compactMap(\.adjustment)
+        guard !levels.isEmpty else { return nil }
+        return levels.reduce(0, +) / Double(levels.count)
+    }
+
+    /// Each subject keeps its own level. A subject never played starts where
+    /// the child's other subjects are (rounded to half years); entries without
+    /// a level start from the profile-wide adjustment that older versions
+    /// shared across subjects.
     func adaptivity(for subjectID: String, language: String) -> Adaptivity {
-        let progress = subjectProgress(for: subjectID, language: language)
-        return Adaptivity(adjustment: progress?.adjustment ?? difficultyAdjustment, perfectRounds: progress?.perfectRounds ?? 0)
+        guard let progress = subjectProgress(for: subjectID, language: language) else {
+            if let others = otherSubjectsLevel(language: language, subjectID: subjectID) {
+                // Like JavaScript's Math.round: halves round up.
+                return Adaptivity(adjustment: (others * 2 + 0.5).rounded(.down) / 2, perfectRounds: 0)
+            }
+            return Adaptivity(adjustment: difficultyAdjustment, perfectRounds: 0)
+        }
+        return Adaptivity(adjustment: progress.adjustment ?? difficultyAdjustment, perfectRounds: progress.perfectRounds)
     }
 
     func difficulty(for subjectID: String, language: String) -> Difficulty {

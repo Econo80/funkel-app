@@ -57,7 +57,7 @@ final class LevelsAndGiftsTests: XCTestCase {
         let profile = ChildProfile(name: "Lena", age: 5)
         profile.difficultyAdjustment = 0.3
         context.insert(profile)
-        // Subjects without their own level start from the old shared one.
+        // Without any subject levels, subjects start from the old shared one.
         XCTAssertEqual(profile.adaptivity(for: "maths", language: "de").adjustment, 0.3)
 
         let recorder = ProgressRecorder(context: context)
@@ -69,7 +69,9 @@ final class LevelsAndGiftsTests: XCTestCase {
         XCTAssertEqual(maths.perfectRounds, 3)
         XCTAssertEqual(profile.levelAge(for: "maths", language: "de"), 5.75, accuracy: 0.0001)
         XCTAssertEqual(profile.difficulty(for: "maths", language: "de").effectiveAge, 5.75, accuracy: 0.0001)
-        XCTAssertEqual(profile.adaptivity(for: "vocabulary", language: "de").adjustment, 0.3)
+        // A subject never played starts at the level of the others (rounded to half years).
+        XCTAssertNil(profile.subjectProgress(for: "vocabulary", language: "de"))
+        XCTAssertEqual(profile.adaptivity(for: "vocabulary", language: "de").adjustment, 1)
 
         // A new age starts every subject from the real age again.
         profile.setAge(6)
@@ -89,7 +91,8 @@ final class LevelsAndGiftsTests: XCTestCase {
         XCTAssertEqual(profile.subjectProgress(for: "maths", language: "de")?.roundsPlayed, 1)
         XCTAssertEqual(profile.totalStars, stars)
         XCTAssertEqual(profile.rounds.count, rounds)
-        XCTAssertEqual(profile.adaptivity(for: "vocabulary", language: "de").adjustment, 0)
+        XCTAssertNil(profile.subjectProgress(for: "vocabulary", language: "de"))
+        XCTAssertEqual(profile.adaptivity(for: "vocabulary", language: "de").adjustment, 1.5, "starts where maths is")
 
         // Limits: −1.5 … +5 years, in half years; a subject without progress gets an entry.
         ProfileMaintenance.setSubjectAdjustment(9, subjectID: "maths", language: "de", of: profile, in: context)

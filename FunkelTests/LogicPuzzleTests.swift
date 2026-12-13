@@ -50,21 +50,22 @@ final class LogicPuzzleTests: XCTestCase {
             let questions = p.makeQuestions(count: 30, difficulty: d, recentlyCorrect: [], using: &rng)
             XCTAssertEqual(questions.count, 30, "age \(age)")
             let kinds = Set(questions.compactMap(\.skill))
-            if Double(age) < 5.5 {
+            if age < 5 {
                 XCTAssertEqual(kinds, ["oddOneOut", "pattern"], "age \(age)")
             }
             if age >= 9 {
-                XCTAssertTrue(kinds.contains("matrix") && kinds.contains("numberSequence"), "age \(age)")
+                XCTAssertTrue(["matrix", "numberSequence", "symbolMath", "numberGrid"].allSatisfy { kinds.contains($0) }, "age \(age): \(kinds)")
             }
             for q in questions {
                 switch q.format {
                 case let .multipleChoice(options, correctIndex):
                     let texts = options.map(\.text)
                     XCTAssertEqual(Set(texts).count, texts.count, q.prompt)
-                    XCTAssertEqual(texts.count, q.skill == "oddOneOut" ? 4 : d.answerOptionCount, "age \(age): \(q.prompt)")
+                    // Four choices from 6 (and always four for the odd one out), three before.
+                    XCTAssertEqual(texts.count, (q.skill == "oddOneOut" || age >= 6) ? 4 : 3, "age \(age): \(q.prompt)")
                     XCTAssertTrue(options.indices.contains(correctIndex), q.prompt)
                 case .numberEntry:
-                    XCTAssertEqual(q.skill, "numberSequence")
+                    XCTAssertTrue(["numberSequence", "symbolMath", "numberGrid"].contains(q.skill ?? ""), q.prompt)
                 case .buildSequence:
                     XCTFail("Denken has no tiles to build: \(q.prompt)")
                 }
@@ -78,7 +79,7 @@ final class LogicPuzzleTests: XCTestCase {
     func testFieldsWhereTheAnswerFollowsBothRules() throws {
         let p = try provider()
         var rng = SeededGenerator(seed: 9)
-        for age in [7, 9] {
+        for age in [6, 8] {
             let matrices = p.makeQuestions(count: 40, difficulty: DifficultyScale.difficulty(forAge: age), recentlyCorrect: [], using: &rng)
                 .filter { $0.skill == "matrix" }
             XCTAssertGreaterThan(matrices.count, 3, "age \(age)")
@@ -94,7 +95,7 @@ final class LogicPuzzleTests: XCTestCase {
                 for r in 0..<3 {
                     let row = Array(cells[(r * 3)..<(r * 3 + 3)])
                     let column = [cells[r], cells[r + 3], cells[r + 6]]
-                    if age >= 8 {
+                    if age >= 7 {
                         // Every row and column has each shape and each colour once.
                         for line in [row, column] {
                             XCTAssertEqual(Set(line.map(shapeOf)).count, 3, line.joined())
@@ -120,8 +121,140 @@ final class LogicPuzzleTests: XCTestCase {
             let answer = try XCTUnwrap(Int(options[correctIndex].text))
             let values = text.components(separatedBy: ", ").map { $0 == "?" ? answer : (Int($0) ?? -1) }
             let steps = zip(values.dropFirst(), values).map { $0 - $1 }
-            XCTAssertEqual(Set(steps).count, 1, text) // under 8.5: always the same step
+            XCTAssertEqual(Set(steps).count, 1, text) // under 8: always the same step
         }
+    }
+
+    // MARK: Denken gets harder with age
+
+    private func kinds(atAge age: Int) throws -> [String: Int] {
+        var rng = SeededGenerator(seed: UInt64(age))
+        let questions = try provider().makeQuestions(count: 60, difficulty: DifficultyScale.difficulty(forAge: age), recentlyCorrect: [], using: &rng)
+        var count: [String: Int] = [:]
+        for q in questions { count[q.skill ?? "", default: 0] += 1 }
+        return count
+    }
+
+    /// The number a question wants: typed on the pad or the right choice.
+    private func numberAnswer(_ q: Question) -> Int? {
+        switch q.format {
+        case let .numberEntry(answer): return answer
+        case let .multipleChoice(options, correctIndex): return Int(options[correctIndex].text)
+        default: return nil
+        }
+    }
+
+    func testGivesASevenYearOldClearlyDifferentPuzzlesThanAFiveYearOld() throws {
+        let five = try kinds(atAge: 5)
+        let seven = try kinds(atAge: 7)
+        XCTAssertEqual(five["matrix", default: 0], 0)
+        XCTAssertEqual(five["analogy", default: 0], 0)
+        XCTAssertGreaterThan(seven["matrix", default: 0], 5)
+        XCTAssertGreaterThan(seven["analogy", default: 0], 5)
+        XCTAssertLessThan(
+            seven["pattern", default: 0] + seven["oddOneOut", default: 0],
+            five["pattern", default: 0] + five["oddOneOut", default: 0]
+        )
+        XCTAssertEqual(seven["symbolMath", default: 0], 0)
+        XCTAssertGreaterThan(try kinds(atAge: 9)["numberGrid", default: 0], 3)
+    }
+
+    func testBilderRechnenThePicturesNumbersMakeEveryLineTrue() throws {
+        let p = try provider()
+        for age in [8, 11] {
+            var rng = SeededGenerator(seed: 21)
+            let puzzles = p.makeQuestions(count: 80, difficulty: DifficultyScale.difficulty(forAge: age), recentlyCorrect: [], using: &rng)
+                .filter { $0.skill == "symbolMath" }
+            XCTAssertGreaterThan(puzzles.count, 4, "age \(age)")
+            for q in puzzles {
+                guard case let .tiles(items, columns)? = q.visual, let cols = columns, cols > 0 else {
+                    XCTFail("tiles")
+                    continue
+                }
+                XCTAssertEqual(items.count % cols, 0)
+                let rows: [[String]] = stride(from: 0, to: items.count, by: cols).map { start in
+                    items[start..<min(start + cols, items.count)].filter { !$0.isEmpty }
+                }
+                let answer = try XCTUnwrap(numberAnswer(q))
+                let shown = rows.map { $0.joined(separator: " ") }.joined(separator: " | ")
+                // Solve: find each picture's value from the lines in order, then check the last line.
+                var value: [String: Int] = [:]
+                for row in rows.dropLast() {
+                    let result = try XCTUnwrap(Int(row[row.count - 1]), shown)
+                    let terms = Array(row.prefix(row.count - 2))
+                    var unknown: [String] = []
+                    for (i, t) in terms.enumerated() where i % 2 == 0 && value[t] == nil && !unknown.contains(t) {
+                        unknown.append(t)
+                    }
+                    XCTAssertEqual(unknown.count, 1, shown)
+                    guard let x = unknown.first else { continue }
+                    let n = terms.filter { $0 == x }.count
+                    var known = 0
+                    for (i, t) in terms.enumerated() where i % 2 == 0 && t != x {
+                        known += (i > 0 && terms[i - 1] == "−" ? -1 : 1) * (value[t] ?? 0)
+                    }
+                    let first = terms.firstIndex(of: x) ?? 0
+                    let sign = first > 0 && terms[first - 1] == "−" ? -1 : 1
+                    XCTAssertEqual((result - known) % (sign * n), 0, shown)
+                    value[x] = (result - known) / (sign * n)
+                }
+                let last = try XCTUnwrap(rows.last?.first)
+                XCTAssertEqual(value[last], answer, shown)
+            }
+        }
+    }
+
+    func testZahlenFelderEveryRowFollowsTheSameRule() throws {
+        let p = try provider()
+        var rng = SeededGenerator(seed: 4)
+        let grids = p.makeQuestions(count: 80, difficulty: DifficultyScale.difficulty(forAge: 10), recentlyCorrect: [], using: &rng)
+            .filter { $0.skill == "numberGrid" }
+        XCTAssertGreaterThan(grids.count, 4)
+        for q in grids {
+            guard case let .tiles(items, columns)? = q.visual else {
+                XCTFail("tiles")
+                continue
+            }
+            XCTAssertEqual(columns, 3)
+            let answer = try XCTUnwrap(numberAnswer(q))
+            let cells = items.map { $0 == LogicPuzzleGenerator.missing ? answer : (Int($0) ?? -1) }
+            XCTAssertEqual(cells.count, 9)
+            for r in 0..<3 {
+                // Under 11: sums.
+                XCTAssertEqual(cells[r * 3] + cells[r * 3 + 1], cells[r * 3 + 2], items.joined(separator: " "))
+            }
+        }
+    }
+
+    func testASubjectFarBehindTheOthersCatchesUpQuickly() throws {
+        let context = try makeContext()
+        let profile = ChildProfile(name: "Emil", age: 7)
+        context.insert(profile)
+        ProfileMaintenance.setSubjectAdjustment(3, subjectID: "maths", language: "de", of: profile, in: context)
+        ProfileMaintenance.setSubjectAdjustment(2, subjectID: "generalKnowledge", language: "de", of: profile, in: context)
+        // Never played: starts at the others' level (2.5).
+        XCTAssertNil(profile.subjectProgress(for: "logic", language: "de"))
+        XCTAssertEqual(profile.adaptivity(for: "logic", language: "de").adjustment, 2.5)
+
+        // Played at the real age and far behind: a good round closes half the gap.
+        ProfileMaintenance.setSubjectAdjustment(0, subjectID: "logic", language: "de", of: profile, in: context)
+        let level = { (correct: Int) in
+            DifficultyScale.nextAdaptivity(
+                profile.adaptivity(for: "logic", language: "de"),
+                correct: correct,
+                total: 10,
+                catchUpTo: profile.otherSubjectsLevel(language: "de", subjectID: "logic")
+            ).adaptivity.adjustment
+        }
+        XCTAssertEqual(level(10), 1.25, accuracy: 0.0001)
+        // A weak round doesn't jump.
+        XCTAssertEqual(level(6), 0)
+
+        ProgressRecorder(context: context).record(
+            RoundOutcome(subjectID: "logic", languageCode: "de", correct: 10, total: 10, correctContentIDs: [], effectiveAge: 7),
+            for: profile
+        )
+        XCTAssertEqual(profile.adaptivity(for: "logic", language: "de").adjustment, 1.25, accuracy: 0.0001)
     }
 
     // MARK: Denk-Test

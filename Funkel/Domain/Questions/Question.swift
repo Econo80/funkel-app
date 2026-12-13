@@ -67,7 +67,8 @@ enum QuestionVisual: Equatable, Sendable {
     /// A large equation such as "7 + 5 = ?".
     case equation(String)
     /// Denken: pictures in a row, or a grid with `columns` (3×3 fields,
-    /// analogies); "❓" marks the gap.
+    /// analogies, picture sums); "❓" marks the gap, signs such as "+" or "➡️"
+    /// stand between pictures and "" is an empty cell.
     case tiles(items: [String], columns: Int?)
 }
 

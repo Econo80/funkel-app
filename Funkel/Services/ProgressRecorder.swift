@@ -64,10 +64,12 @@ struct ProgressRecorder {
         profile.longestStreak = streak.longest
         profile.lastPlayedDay = streak.lastPlayedDay
 
+        // A subject far behind the child's other subjects catches up faster.
         let level = DifficultyScale.nextAdaptivity(
             profile.adaptivity(for: outcome.subjectID, language: outcome.languageCode),
             correct: outcome.correct,
-            total: outcome.total
+            total: outcome.total,
+            catchUpTo: profile.otherSubjectsLevel(language: outcome.languageCode, subjectID: outcome.subjectID)
         )
 
         let progress = profile.subjectProgress(for: outcome.subjectID, language: outcome.languageCode)

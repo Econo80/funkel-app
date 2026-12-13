@@ -8,23 +8,41 @@ enum LogicKind: String, CaseIterable, Sendable {
     case numberSequence
     case matrix
     case analogy
+    case symbolMath
+    case numberGrid
 }
 
 /// "Denken": reasoning puzzles like the ones in classic reasoning tests, made
 /// up fresh for every round and graded by age: continue a pattern, find the odd
-/// one out, number sequences, 3×3 picture fields and picture analogies.
+/// one out, number sequences, 3×3 picture fields, picture analogies, and from
+/// about 7½ pictures that stand for numbers ("Bilder-Rechnen") and number
+/// fields where every row follows the same rule ("Zahlen-Felder").
 /// Groups and analogies come from `Content/<lang>/logic.json`; everything else
 /// is generated. Mirrors web/src/providers/logic.ts.
 struct LogicPuzzleGenerator: QuestionProvider {
 
-    /// How often each kind comes up, by effective age (0 = not yet).
+    /// How often each kind comes up, by effective age (0 = not yet). The simple
+    /// kinds fade as harder ones arrive, so a 7-year-old's round looks clearly
+    /// different from a 5-year-old's.
     static let weights: [LogicKind: Keyframes] = [
-        .pattern: Keyframes([(4, 5), (7, 2), (10, 1), (14, 1)]),
-        .oddOneOut: Keyframes([(4, 4), (7, 2), (10, 1.5), (14, 1)]),
-        .numberSequence: Keyframes([(5.4, 0), (5.5, 1.5), (8, 3), (14, 3)]),
-        .matrix: Keyframes([(6.4, 0), (6.5, 1.5), (9, 3), (14, 3)]),
-        .analogy: Keyframes([(6.4, 0), (6.5, 1.5), (10, 2), (14, 2)]),
+        .pattern: Keyframes([(4, 5), (6, 3), (8, 1.5), (11, 0.8), (14, 0.5)]),
+        .oddOneOut: Keyframes([(4, 4), (6, 2.5), (8, 1.5), (11, 1), (14, 0.5)]),
+        .numberSequence: Keyframes([(4.9, 0), (5, 1), (7, 2.5), (9, 3), (14, 3)]),
+        .matrix: Keyframes([(5.9, 0), (6, 1.5), (8, 3), (14, 3)]),
+        .analogy: Keyframes([(5.9, 0), (6, 1.5), (9, 2), (14, 1.5)]),
+        .symbolMath: Keyframes([(7.4, 0), (7.5, 1.5), (10, 2.5), (14, 3)]),
+        .numberGrid: Keyframes([(8.4, 0), (8.5, 1.5), (11, 2.5), (14, 3)]),
     ]
+
+    /// Answer choices: four from age 6 (three make guessing too easy), whatever the other subjects use.
+    static func optionCount(_ d: Difficulty) -> Int {
+        max(d.answerOptionCount, d.effectiveAge >= 6 ? 4 : 3)
+    }
+
+    /// Pictures that stand for numbers in "Bilder-Rechnen".
+    static let fruit = ["🍎", "🍌", "🍇", "🍓", "🍒", "🍐"]
+    /// Signs shown as plain text between pictures and numbers (no tile background).
+    static let operators = ["+", "−", "×", "=", "➡️"]
 
     /// Coloured shapes: `shapes[shape][colour]`, colours red, orange, yellow, green, blue, purple.
     static let shapes: [[String]] = [
@@ -84,6 +102,8 @@ struct LogicPuzzleGenerator: QuestionProvider {
         case .numberSequence: return numberSequence(difficulty, using: &rng)
         case .matrix: return matrix(difficulty, using: &rng)
         case .analogy: return analogy(difficulty, using: &rng)
+        case .symbolMath: return symbolMath(difficulty, using: &rng)
+        case .numberGrid: return numberGrid(difficulty, using: &rng)
         }
     }
 
@@ -113,6 +133,20 @@ struct LogicPuzzleGenerator: QuestionProvider {
         return (options, values.firstIndex(of: correct) ?? 0)
     }
 
+    /// A number answer: typed on the number pad when the child does that in
+    /// maths, otherwise four choices nearby.
+    private func numberFormat<R: RandomNumberGenerator>(
+        _ d: Difficulty,
+        answer: Int,
+        near: [Int],
+        using rng: inout R
+    ) -> QuestionFormat {
+        if d.maths.usesNumberPad { return .numberEntry(answer: answer) }
+        let wrong = near.filter { $0 >= 0 && $0 != answer }.map { String($0) }
+        let c = choice(String(answer), wrong: wrong, count: Self.optionCount(d), using: &rng)
+        return .multipleChoice(options: c.options.map { AnswerOption(id: $0.id, text: $0.text) }, correctIndex: c.correctIndex)
+    }
+
     private func question(
         _ kind: LogicKind,
         prompt: String,
@@ -140,13 +174,13 @@ struct LogicPuzzleGenerator: QuestionProvider {
 
     // MARK: Patterns
 
-    /// Repeating units, longer with age; from 8 a gap in the middle; from 9 two
+    /// Repeating units, longer with age; from 7 a gap in the middle; from 8 two
     /// features (shape and colour) that repeat separately.
     private func pattern<R: RandomNumberGenerator>(_ d: Difficulty, using rng: inout R) -> Puzzle? {
         let a = d.effectiveAge
         let sequence: [String]
         let pool: [String]
-        if a >= 9 {
+        if a >= 8 {
             // Shapes repeat every 2 and colours every 3 (or the other way round): both must be right.
             let (shapeEvery, colourEvery) = chance(0.5, using: &rng) ? (2, 3) : (3, 2)
             let shapes = Array([0, 1, 2].shuffled(using: &rng).prefix(shapeEvery))
@@ -154,26 +188,35 @@ struct LogicPuzzleGenerator: QuestionProvider {
             sequence = (0..<8).map { Self.shapes[shapes[$0 % shapeEvery]][colours[$0 % colourEvery]] }
             pool = shapes.flatMap { s in colours.map { c in Self.shapes[s][c] } }
         } else {
-            let units = a < 5.5 ? ["AB"] : a < 7 ? ["AB", "ABC", "AAB", "ABB"] : ["ABC", "AABB", "ABBC", "ABCD", "AABC"]
+            let units: [String]
+            if a < 5 {
+                units = ["AB"]
+            } else if a < 6 {
+                units = ["AB", "AAB", "ABB"]
+            } else if a < 7 {
+                units = ["ABC", "AABB", "ABBC"]
+            } else {
+                units = ["ABCD", "AABC", "ABCC", "AABBC"]
+            }
             let unit = Array(units[randomInt(0, units.count - 1, using: &rng)])
             var letters: [Character] = []
             for letter in unit where !letters.contains(letter) { letters.append(letter) }
-            let source = a < 6.5 ? Self.pictures : Self.shapes[randomInt(0, 2, using: &rng)]
+            let source = a < 6 ? Self.pictures : Self.shapes[randomInt(0, 2, using: &rng)]
             let symbols = Array(source.shuffled(using: &rng).prefix(letters.count))
             let map = Dictionary(uniqueKeysWithValues: zip(letters, symbols))
             let length = max(6, unit.count * 2 + 1)
             sequence = (0...length).map { map[unit[$0 % unit.count]] ?? "" }
-            let extras = (a < 6.5 ? Self.pictures : Self.shapes.flatMap { $0 }).filter { !symbols.contains($0) }
+            let extras = (a < 6 ? Self.pictures : Self.shapes.flatMap { $0 }).filter { !symbols.contains($0) }
             pool = symbols + Array(extras.prefix(2))
         }
         var gap = sequence.count - 1
-        if a >= 8, chance(0.5, using: &rng) {
+        if a >= 7, chance(0.5, using: &rng) {
             gap = randomInt(2, sequence.count - 2, using: &rng)
         }
         let answer = sequence[gap]
         let shown = sequence.enumerated().map { $0.offset == gap ? Self.missing : $0.element }
         let prompt = phrasing.text(gap == sequence.count - 1 ? "logic.pattern" : "logic.patternGap")
-        let options = choice(answer, wrong: pool, count: d.answerOptionCount, using: &rng)
+        let options = choice(answer, wrong: pool, count: Self.optionCount(d), using: &rng)
         return Puzzle(
             question: question(
                 .pattern,
@@ -187,14 +230,14 @@ struct LogicPuzzleGenerator: QuestionProvider {
 
     // MARK: Odd one out
 
-    /// Three from one group and one from another: under 8 from a different
+    /// Three from one group and one from another: under 7 from a different
     /// family (fruit vs cars), then a related one (birds vs insects).
     private func oddOneOut<R: RandomNumberGenerator>(_ d: Difficulty, using rng: inout R) -> Puzzle? {
         let a = d.effectiveAge
         let groups = content.groups.filter { $0.minAge <= a + 0.5 }
         guard !groups.isEmpty else { return nil }
         let main = groups[randomInt(0, groups.count - 1, using: &rng)]
-        let others = groups.filter { $0.id != main.id && (a >= 8 ? $0.family == main.family : $0.family != main.family) }
+        let others = groups.filter { $0.id != main.id && (a >= 7 ? $0.family == main.family : $0.family != main.family) }
         let candidates = others.isEmpty ? groups.filter { $0.id != main.id } : others
         guard let odd = candidates.shuffled(using: &rng).first, !odd.items.isEmpty else { return nil }
         // Always three that belong together: with two, either could be "the odd one".
@@ -226,17 +269,20 @@ struct LogicPuzzleGenerator: QuestionProvider {
         // The rules of each age band, picked by index (the web keeps them as closures).
         let band: Int
         let ruleCount: Int
-        if a < 7 {
+        if a < 6 {
             band = 0
-            ruleCount = a >= 6.5 ? 5 : 3
-        } else if a < 8.5 {
+            ruleCount = 2
+        } else if a < 7 {
             band = 1
-            ruleCount = 3
-        } else if a < 10 {
+            ruleCount = 5
+        } else if a < 8 {
             band = 2
             ruleCount = 3
-        } else {
+        } else if a < 9 {
             band = 3
+            ruleCount = 3
+        } else {
+            band = 4
             ruleCount = 5
         }
         let rule = randomInt(0, ruleCount - 1, using: &rng)
@@ -245,38 +291,43 @@ struct LogicPuzzleGenerator: QuestionProvider {
         switch (band, rule) {
         case (0, 0):
             seq = up(randomInt(1, 5, using: &rng), 1)
-        case (0, 1):
-            seq = up(randomInt(0, 4, using: &rng) * 2, 2)
-        case (0, 2):
-            seq = up(5, 5)
-        case (0, 3):
-            seq = up(10, 10)
         case (0, _):
-            seq = up(randomInt(12, 20, using: &rng), -1)
+            seq = up(randomInt(0, 4, using: &rng) * 2, 2)
 
         case (1, 0):
+            seq = up(5, 5)
+        case (1, 1):
+            seq = up(10, 10)
+        case (1, 2):
+            seq = up(randomInt(12, 20, using: &rng), -1)
+        case (1, 3):
+            seq = up(randomInt(20, 30, using: &rng), -2)
+        case (1, _):
+            seq = up(randomInt(1, 9, using: &rng), 3)
+
+        case (2, 0):
             let start = randomInt(1, 9, using: &rng)
             let step = randomInt(3, 5, using: &rng)
             seq = up(start, step)
-        case (1, 1):
+        case (2, 1):
             let start = randomInt(25, 40, using: &rng)
             let step = randomInt(2, 5, using: &rng)
             seq = up(start, -step)
-        case (1, _):
+        case (2, _):
             seq = up(randomInt(1, 9, using: &rng) * 10, 10)
 
-        case (2, 0):
+        case (3, 0):
             // Doubling.
             let s = randomInt(1, 5, using: &rng)
             seq = (0..<6).map { s * Self.power(2, $0) }
-        case (2, 1):
+        case (3, 1):
             // Growing steps: +0, +1, +2, …
             var v = randomInt(1, 5, using: &rng)
             for i in 0..<6 {
                 v += i
                 seq.append(v)
             }
-        case (2, _):
+        case (3, _):
             // Alternating: up x, down y.
             let x = randomInt(2, 5, using: &rng)
             let y = randomInt(1, 3, using: &rng)
@@ -314,24 +365,19 @@ struct LogicPuzzleGenerator: QuestionProvider {
 
         guard seq.count >= 3, !seq.contains(where: { $0 < 0 || $0 > 9999 }) else { return nil }
         var gap = seq.count - 1
-        if a >= 8.5, chance(0.35, using: &rng) {
+        if a >= 7.5, chance(0.35, using: &rng) {
             gap = randomInt(1, seq.count - 2, using: &rng)
         }
         let answer = seq[gap]
         let text = seq.enumerated().map { $0.offset == gap ? "?" : String($0.element) }.joined(separator: ", ")
         let difference = abs(seq[seq.count - 1] - seq[seq.count - 2])
         let step = difference == 0 ? 1 : difference
-        let wrong = [answer + 1, answer - 1, answer + step, answer - step, answer + 2, answer + 10]
-            .filter { $0 >= 0 && $0 != answer }
-            .map { String($0) }
-
-        let format: QuestionFormat
-        if d.maths.usesNumberPad {
-            format = .numberEntry(answer: answer)
-        } else {
-            let c = choice(String(answer), wrong: wrong, count: d.answerOptionCount, using: &rng)
-            format = .multipleChoice(options: c.options.map { AnswerOption(id: $0.id, text: $0.text) }, correctIndex: c.correctIndex)
-        }
+        let format = numberFormat(
+            d,
+            answer: answer,
+            near: [answer + 1, answer - 1, answer + step, answer - step, answer + 2, answer + 10],
+            using: &rng
+        )
         let prompt = phrasing.text(gap == seq.count - 1 ? "logic.numbers" : "logic.numbersGap")
         return Puzzle(
             question: question(
@@ -347,16 +393,16 @@ struct LogicPuzzleGenerator: QuestionProvider {
 
     // MARK: Matrices
 
-    /// A 3×3 field with one picture missing. Under 8: each row one shape, each
-    /// column one colour. Under 10: every row and column has each shape and each
-    /// colour once (a Latin square), and the gap can be anywhere. From 10: also
+    /// A 3×3 field with one picture missing. Under 7: each row one shape, each
+    /// column one colour. From 7: every row and column has each shape and each
+    /// colour once (a Latin square), and the gap can be anywhere. From 9: also
     /// one, two or three of them, growing along the row.
     private func matrix<R: RandomNumberGenerator>(_ d: Difficulty, using rng: inout R) -> Puzzle? {
         let a = d.effectiveAge
         let shapes = [0, 1, 2].shuffled(using: &rng)
         let colours = Array(Array(0..<6).shuffled(using: &rng).prefix(3))
-        let counted = a >= 10
-        let latin = a >= 8
+        let counted = a >= 9
+        let latin = a >= 7
 
         func shapeAt(_ r: Int, _ c: Int) -> Int { latin ? shapes[(r + c) % 3] : shapes[r] }
         func colourAt(_ r: Int, _ c: Int) -> Int { latin ? colours[(r + 2 * c) % 3] : colours[c] }
@@ -378,7 +424,7 @@ struct LogicPuzzleGenerator: QuestionProvider {
             wrong += [1, 2, 3].filter { $0 != n }.map { picture(s0, c0, $0) }
         }
         let shuffledWrong = wrong.shuffled(using: &rng)
-        let options = choice(answer, wrong: shuffledWrong, count: d.answerOptionCount, using: &rng)
+        let options = choice(answer, wrong: shuffledWrong, count: Self.optionCount(d), using: &rng)
         let shown = cells.enumerated().map { $0.offset == gap ? Self.missing : $0.element }
         return Puzzle(
             question: question(
@@ -397,7 +443,7 @@ struct LogicPuzzleGenerator: QuestionProvider {
         let pool = content.analogies.filter { $0.minAge <= d.effectiveAge + 0.5 }
         guard !pool.isEmpty else { return nil }
         let item = pool[randomInt(0, pool.count - 1, using: &rng)]
-        let options = choice(item.answer, wrong: item.wrong, count: d.answerOptionCount, using: &rng)
+        let options = choice(item.answer, wrong: item.wrong, count: Self.optionCount(d), using: &rng)
         return Puzzle(
             question: question(
                 .analogy,
@@ -407,6 +453,116 @@ struct LogicPuzzleGenerator: QuestionProvider {
                 explanation: item.explanation
             ),
             key: "analogy:" + item.a + item.c
+        )
+    }
+
+    // MARK: Bilder-Rechnen
+
+    /// Each picture stands for a number: 🍎 + 🍎 = 8, 🍎 + 🍌 = 11, so 🍌 = ?
+    /// From 10 three pictures and a minus: 🍎 + 🍎 + 🍎, 🍎 + 🍌, 🍌 − 🍇.
+    private func symbolMath<R: RandomNumberGenerator>(_ d: Difficulty, using rng: inout R) -> Puzzle? {
+        let a = d.effectiveAge
+        let pictures = Self.fruit.shuffled(using: &rng)
+        let x = pictures[0], y = pictures[1], z = pictures[2]
+        let vx = randomInt(2, a >= 10 ? 12 : 9, using: &rng)
+        var vy = randomInt(1, 9, using: &rng)
+        if vy == vx { vy = vx + 1 }
+        let rows: [[String]]
+        let ask: String
+        let answer: Int
+        if a < 10 {
+            rows = [
+                [x, "+", x, "=", String(2 * vx)],
+                [x, "+", y, "=", String(vx + vy)],
+            ]
+            ask = y
+            answer = vy
+        } else {
+            let vz = randomInt(1, vy, using: &rng)
+            rows = [
+                [x, "+", x, "+", x, "=", String(3 * vx)],
+                [x, "+", y, "=", String(vx + vy)],
+                [y, "−", z, "=", String(vy - vz)],
+            ]
+            ask = z
+            answer = vz
+        }
+        let width = rows.map(\.count).max() ?? 0
+        // Shorter lines are padded with empty cells on the left, so the "=" signs line up.
+        func pad(_ row: [String]) -> [String] {
+            Array(repeating: "", count: max(0, width - row.count)) + row
+        }
+        let items = (rows + [[ask, "=", Self.missing]]).flatMap { pad($0) }
+        let format = numberFormat(
+            d,
+            answer: answer,
+            near: [answer + 1, answer - 1, answer + 2, answer * 2, max(0, answer - 2)],
+            using: &rng
+        )
+        return Puzzle(
+            question: question(
+                .symbolMath,
+                prompt: phrasing.text("logic.symbolMath"),
+                visual: .tiles(items: items, columns: width),
+                format: format
+            ),
+            key: "symbols:" + items.joined()
+        )
+    }
+
+    // MARK: Zahlen-Felder
+
+    /// A 3×3 field of numbers where every row follows the same rule, one number
+    /// missing: a + b = c; from 11 also a × b = c; from 12 also 2·a + b = c.
+    private func numberGrid<R: RandomNumberGenerator>(_ d: Difficulty, using rng: inout R) -> Puzzle? {
+        let a = d.effectiveAge
+        let ruleCount = a >= 12 ? 3 : (a >= 11 ? 2 : 1)
+        let rule = randomInt(0, ruleCount - 1, using: &rng)
+        let low: Int
+        let high: Int
+        switch rule {
+        case 1:
+            // Product.
+            low = 2
+            high = 9
+        case 2:
+            // Double the first, plus the second.
+            low = 1
+            high = 15
+        default:
+            // Sum.
+            low = 1
+            high = a >= 10 ? 40 : 20
+        }
+        func apply(_ p: Int, _ q: Int) -> Int {
+            switch rule {
+            case 1: return p * q
+            case 2: return 2 * p + q
+            default: return p + q
+            }
+        }
+        var cells: [Int] = []
+        for _ in 0..<3 {
+            let p = randomInt(low, high, using: &rng)
+            let q = randomInt(low, high, using: &rng)
+            cells += [p, q, apply(p, q)]
+        }
+        let gap = randomInt(0, 8, using: &rng)
+        let answer = cells[gap]
+        let format = numberFormat(
+            d,
+            answer: answer,
+            near: [answer + 1, answer - 1, answer + 2, answer - 2, answer + 10],
+            using: &rng
+        )
+        return Puzzle(
+            question: question(
+                .numberGrid,
+                prompt: phrasing.text("logic.numberGrid"),
+                visual: .tiles(items: cells.enumerated().map { $0.offset == gap ? Self.missing : String($0.element) }, columns: 3),
+                format: format
+            ),
+            key: "grid:" + cells.map { String($0) }.joined(separator: ",") + ":" + String(gap)
         )
     }
 }

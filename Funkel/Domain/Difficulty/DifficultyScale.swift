@@ -56,8 +56,15 @@ enum DifficultyScale {
     /// Adaptivity after a round (PLAN.md §5.4): 90 %+ steps up a little; from
     /// the third perfect round in a row each perfect round steps up faster
     /// ("boosted"); from two years ahead every step up is halved; under 50 %
-    /// steps back down and ends the run.
-    static func nextAdaptivity(_ current: Adaptivity, correct: Int, total: Int) -> (adaptivity: Adaptivity, boosted: Bool) {
+    /// steps back down and ends the run. A subject far behind the child's
+    /// other subjects (`catchUpTo`, their average level) closes half the gap
+    /// on a good round.
+    static func nextAdaptivity(
+        _ current: Adaptivity,
+        correct: Int,
+        total: Int,
+        catchUpTo: Double? = nil
+    ) -> (adaptivity: Adaptivity, boosted: Bool) {
         typealias T = DifficultyTuning
         guard total > 0 else { return (current, false) }
         let score = Double(correct) / Double(total)
@@ -71,6 +78,10 @@ enum DifficultyScale {
             next += T.adjustmentStepUp * slower
         } else if score < T.easeThreshold {
             next -= T.adjustmentStepDown
+        }
+        // Far behind the child's other subjects (a new subject like Denken): a good round closes half the gap.
+        if score >= T.promoteThreshold, let catchUpTo, catchUpTo - current.adjustment >= T.catchUpGap {
+            next = max(next, current.adjustment + (catchUpTo - current.adjustment) / 2)
         }
         return (Adaptivity(adjustment: next.clamped(to: adjustmentRange), perfectRounds: perfectRounds), boosted)
     }

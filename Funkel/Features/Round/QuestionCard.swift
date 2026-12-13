@@ -82,8 +82,9 @@ private struct QuestionVisualView: View {
 }
 
 /// Denken: pictures in a row that wraps, or a field with `columns` (3×3
-/// fields, analogies). The gap "❓" is a dashed purple square; arrows have no
-/// background. Sizes follow the web app's `.visual-tiles`.
+/// fields, analogies, picture sums). The gap "❓" is a dashed purple square;
+/// signs ("+", "=", "➡️") and empty cells have no background. Sizes follow the
+/// web app's `.visual-tiles`.
 private struct LogicTiles: View {
     let items: [String]
     let columns: Int?
@@ -97,20 +98,42 @@ private struct LogicTiles: View {
     @ScaledMetric(relativeTo: .largeTitle) private var gridFont: CGFloat = 34
     @ScaledMetric(relativeTo: .largeTitle) private var gridSize: CGFloat = 67
     @ScaledMetric(relativeTo: .largeTitle) private var arrowFont: CGFloat = 26
+    @ScaledMetric(relativeTo: .largeTitle) private var rowSignWidth: CGFloat = 22
+    @ScaledMetric(relativeTo: .largeTitle) private var gridSignWidth: CGFloat = 26
 
-    /// Fields with two or three pictures per cell (from age 10) get smaller pictures, so three cells fit a phone.
-    private var gridScale: CGFloat {
-        switch items.map(\.count).max() ?? 1 {
+    /// Fields with two or three pictures per cell (from age 9) get smaller
+    /// pictures, so three cells fit a phone. Numbers don't count: they shrink
+    /// to fit on their own.
+    private var pictureScale: CGFloat {
+        switch items.filter({ Int($0) == nil }).map(\.count).max() ?? 1 {
         case ...1: 1
         case 2: 0.8
         default: 0.62
         }
     }
 
+    /// Wide fields (picture sums have 5 or 7 columns) get smaller cells, so a
+    /// line still fits a phone.
+    private var columnScale: CGFloat {
+        switch columns ?? 0 {
+        case ...3: 1
+        case 4...5: 0.8
+        default: 0.62
+        }
+    }
+
+    private var gridSpacing: CGFloat {
+        switch columns ?? 0 {
+        case ...3: 8
+        case 4...5: 6
+        default: 4
+        }
+    }
+
     var body: some View {
         Group {
             if let columns, columns > 0 {
-                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                Grid(horizontalSpacing: gridSpacing, verticalSpacing: gridSpacing) {
                     ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
                         GridRow {
                             ForEach(start..<min(start + columns, items.count), id: \.self) { index in
@@ -135,15 +158,24 @@ private struct LogicTiles: View {
     @ViewBuilder
     private func tile(_ item: String, inGrid: Bool) -> some View {
         let isGap = item == LogicPuzzleGenerator.missing
-        let isArrow = item == LogicPuzzleGenerator.arrow
+        // Signs and empty cells (spacers in picture sums) are shown without a background.
+        let isSign = LogicPuzzleGenerator.operators.contains(item)
+        let isBlank = item.isEmpty
+        let scale = inGrid ? columnScale : 1
+        let cellSize = (inGrid ? gridSize : rowHeight) * scale
+        let pictureFont = inGrid ? gridFont * pictureScale * scale : rowFont
+        let minWidth: CGFloat = (isSign || isBlank)
+            ? (inGrid ? gridSignWidth * scale : rowSignWidth)
+            : (inGrid ? gridSize * scale : rowWidth)
         Text(verbatim: item)
-            .font(.system(size: isArrow ? arrowFont : (inGrid ? gridFont * gridScale : rowFont)))
+            .font(.system(size: isSign ? arrowFont * scale : pictureFont, weight: .heavy, design: .rounded))
+            .foregroundStyle(Palette.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .padding(.horizontal, 4)
-            .frame(minWidth: inGrid ? gridSize : rowWidth, minHeight: inGrid ? gridSize : rowHeight)
+            .frame(minWidth: minWidth, minHeight: cellSize)
             .background {
-                if !isArrow {
+                if !isSign && !isBlank {
                     RoundedRectangle(cornerRadius: 12)
                         .fill((isGap ? Self.purple : Self.neutral).opacity(0.08))
                 }

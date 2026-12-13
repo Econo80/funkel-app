@@ -23,6 +23,8 @@ enum DifficultyTuning {
     /// Once this many years ahead, every step up is halved: the higher, the slower.
     static let slowerFromAdjustment = 2.0
     static let slowerFactor = 0.5
+    /// A subject this many years below the child's other subjects catches up: a good round closes half the gap.
+    static let catchUpGap = 1.0
     static let adjustmentStepDown = 0.3       // score < 50 %
     static let promoteThreshold = 0.9
     static let easeThreshold = 0.5
