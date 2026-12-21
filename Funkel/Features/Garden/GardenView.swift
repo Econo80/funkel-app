@@ -373,8 +373,13 @@ struct GardenView: View {
                 }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 12)], spacing: 12) {
-                ForEach(GardenItem.all.filter { $0.category == tab }) { item in
-                    shopCard(item)
+                // Presents only show while they wait in the gift box.
+                ForEach(GardenItem.all.filter { $0.category == tab && ($0.gift == nil || farm.giftItems.contains($0.id)) }) { item in
+                    if item.gift != nil {
+                        presentCard(item)
+                    } else {
+                        shopCard(item)
+                    }
                 }
                 if tab == .buildings, let price = farm.nextLandPrice {
                     let landLevel = farm.nextLandLevel ?? 1
@@ -434,6 +439,25 @@ struct GardenView: View {
         .buttonStyle(ShopCardStyle(locked: locked))
         .disabled(locked || !affordable)
         .accessibilityLabel(Text(verbatim: ([Self.name(item), price] + item.uses + [locked ? String(localized: "garden.level \(item.level)") : nil]).compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityIdentifier("shop-\(item.id)")
+    }
+
+    /// A present from the gift box: free to place, never sold for stars.
+    private func presentCard(_ item: GardenItem) -> some View {
+        let count = farm.giftItems.filter { $0 == item.id }.count
+        let label = String(localized: "garden.present") + (count > 1 ? " ×\(count)" : "")
+        return Button {
+            pick(item)
+        } label: {
+            ShopCardLabel(
+                picture: { GardenPicture(picture: item.shopPicture, size: 44) },
+                name: LocalizedStringKey(item.nameKey),
+                price: label,
+                free: true
+            )
+        }
+        .buttonStyle(ShopCardStyle())
+        .accessibilityLabel(Text(verbatim: "\(Self.name(item)), \(label)"))
         .accessibilityIdentifier("shop-\(item.id)")
     }
 
@@ -549,6 +573,7 @@ struct GardenView: View {
             popup(at, "✨", .sparkle)
             if item.price > 0 { popup(at, "+\(item.price) XP", .xp, delay: 0.2) }
             if next.walletStars < item.price { tool = nil } // can't afford another
+            if item.gift != nil && !next.giftItems.contains(item.id) { tool = nil } // no more in the gift box
             return commit(next, animated: true)
         }
         if let anchor { show(describe(anchor, now: now)) }

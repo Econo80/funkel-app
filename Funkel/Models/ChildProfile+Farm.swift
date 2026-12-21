@@ -2,7 +2,7 @@ import Foundation
 
 /// Pips Garten lives in the web app's fields (`garden`, `gardenColumns`,
 /// `farmGoods`, `farmXp`, `farmOrders`, `farmSeason`, `gardenMinutesPerDay`, `gardenDay`,
-/// `gardenSeconds`, `gardenBonusMinutes`), in the web app's JSON shapes, so
+/// `gardenSeconds`, `gardenBonusMinutes`, `giftItems`), in the web app's JSON shapes, so
 /// backups move between both apps unchanged. Only the wallet is a native field.
 extension ChildProfile {
     /// The web app's id for this child (kept from a backup), else this app's.
@@ -23,7 +23,8 @@ extension ChildProfile {
             garden: garden,
             goods: Dictionary(uniqueKeysWithValues: Produce.allCases.map { ($0, goods[$0.rawValue] ?? 0) }),
             xp: webField("farmXp") ?? Farm.startingXp(garden),
-            orders: webField("farmOrders")
+            orders: webField("farmOrders"),
+            giftItems: webField("giftItems") ?? []
         )
     }
 
@@ -35,6 +36,9 @@ extension ChildProfile {
         setWebField("farmGoods", Dictionary(uniqueKeysWithValues: Produce.allCases.map { ($0.rawValue, farm.goods($0)) }))
         setWebField("farmXp", farm.xp)
         setWebField("farmOrders", farm.orders)
+        // Left out while the gift box has never held anything, like in the web app.
+        let storedGifts: [String]? = webField("giftItems")
+        setWebField("giftItems", farm.giftItems.isEmpty && storedGifts == nil ? nil : farm.giftItems)
     }
 
     /// The first day of the season whose welcome card was last shown on the farm.

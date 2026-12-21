@@ -182,6 +182,8 @@ struct GardenItem: Identifiable, Equatable {
     var annual = false
     /// Needs looking after every few days (for a few stars), or it stops working until then.
     var care: Care? = nil
+    /// Only comes as a present (Christmas or a birthday): never in the shop for stars, kept in the gift box until placed.
+    var gift: PresentKind? = nil
 
     /// What the shop shows: the finished look.
     var shopPicture: String { variants?.first ?? stages[stages.count - 1] }
@@ -251,6 +253,15 @@ extension GardenItem {
         GardenItem(id: "trophy", price: 1, level: 50, category: .decor, stages: ["🏆"], days: [0]),
         GardenItem(id: "unicorn", price: 200, level: 55, category: .animals, stages: ["🦄"], days: [0], boosts: [.egg, .milk, .wheat, .veg, .apple, .honey, .wool, .bacon, .fish, .wood, .flowers, .mushroom], care: Care.feed(3)),
         GardenItem(id: "castle", price: 300, level: 60, category: .decor, stages: ["🏰"], days: [0]),
+        // Presents: pure decoration (they don't make the farm run by itself).
+        GardenItem(id: "xmastree", price: 0, level: 0, category: .decor, stages: ["🎄"], days: [0], gift: .xmas),
+        GardenItem(id: "snowman", price: 0, level: 0, category: .decor, stages: ["⛄"], days: [0], gift: .xmas),
+        GardenItem(id: "reindeer", price: 0, level: 0, category: .decor, stages: ["🦌"], days: [0], gift: .xmas),
+        GardenItem(id: "sled", price: 0, level: 0, category: .decor, stages: ["🛷"], days: [0], gift: .xmas),
+        GardenItem(id: "carousel", price: 0, level: 0, category: .decor, stages: ["🎠"], days: [0], gift: .birthday),
+        GardenItem(id: "circus", price: 0, level: 0, category: .decor, stages: ["🎪"], days: [0], gift: .birthday),
+        GardenItem(id: "slide", price: 0, level: 0, category: .decor, stages: ["🛝"], days: [0], gift: .birthday),
+        GardenItem(id: "kite", price: 0, level: 0, category: .decor, stages: ["🪁"], days: [0], gift: .birthday),
     ]
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })

@@ -179,8 +179,8 @@ final class GardenTests: XCTestCase {
     func testEveryItemHasMatchingStagesPricesAndHomes() {
         for item in GardenItem.all {
             XCTAssertEqual(item.stages.count, item.days.count, item.id)
-            XCTAssertGreaterThanOrEqual(item.price, item.connects ? 0 : 1, item.id)
-            XCTAssertEqual(item.price == 0, item.category == .paths, item.id)
+            XCTAssertGreaterThanOrEqual(item.price, item.connects || item.gift != nil ? 0 : 1, item.id)
+            XCTAssertEqual(item.price == 0, item.category == .paths || item.gift != nil, item.id)
             if let needs = item.needs {
                 XCTAssertTrue(GardenItem.all.contains { $0.houses?.group == needs }, item.id)
             }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The child's home: a compact header with greeting, streak and stars, and a tile
 /// for each subject and game below it, all on one screen (web/src/ui/Home.tsx).
-/// The page only scrolls when it can't fit: with a gift card or very large text.
+/// The page only scrolls when it can't fit: with a gift or present card, or very large text.
 struct HomeView: View {
     let profile: ChildProfile
     let language: ContentLanguage
@@ -15,6 +15,8 @@ struct HomeView: View {
     @State private var testSubject: SubjectDescriptor?
     @State private var showsGrownUps = false
     @State private var activeExtra: HomeExtra?
+    /// The present just unwrapped, shown until the child says thanks.
+    @State private var openedPresent: OpenedPresent?
 
     private static let spacing: CGFloat = 12
 
@@ -31,9 +33,16 @@ struct HomeView: View {
         subjects.count + (thinkingSubject != nil ? 1 : 0) + (profile.sudokuEnabled ? 1 : 0) + (profile.gamesEnabled ? 1 : 0)
     }
 
-    /// A gift card or very large text needs more room than one screen: then the page scrolls.
+    /// Pip's Christmas or birthday present: the one just unwrapped, else the one waiting today.
+    /// Not in UI tests, so screenshots and flows don't depend on the date.
+    private var shownPresent: Present? {
+        if let openedPresent { return openedPresent.present }
+        return AppLaunch.isUITesting ? nil : profile.presentDue()
+    }
+
+    /// A gift or present card, or very large text, needs more room than one screen: then the page scrolls.
     private var scrollsWholePage: Bool {
-        profile.giftStars > 0 || dynamicTypeSize.isAccessibilitySize
+        profile.giftStars > 0 || shownPresent != nil || dynamicTypeSize.isAccessibilitySize
     }
 
     private var testSubtitle: Text {
@@ -71,6 +80,11 @@ struct HomeView: View {
                                 GiftCard(stars: profile.giftStars) {
                                     profile.giftStars = 0
                                     try? modelContext.save()
+                                }
+                            }
+                            if let present = shownPresent {
+                                PresentCard(present: present, opened: openedPresent, onOpen: { openPresent() }) {
+                                    openedPresent = nil
                                 }
                             }
                             tileGrid(columns: columns, metrics: .scrolling)
@@ -125,6 +139,12 @@ struct HomeView: View {
         .sheet(isPresented: $showsGrownUps) {
             GrownUpGate { GrownUpsView() }
         }
+    }
+
+    private func openPresent() {
+        guard let opened = profile.openPresent() else { return }
+        try? modelContext.save()
+        openedPresent = opened
     }
 
     private func tileGrid(columns: Int, metrics: HomeTileMetrics) -> some View {
@@ -283,6 +303,97 @@ private struct GiftCard: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("gift-thanks")
+    }
+}
+
+/// Pip's Christmas or birthday present: wrapped until the child taps it, then what was inside.
+private struct PresentCard: View {
+    let present: Present
+    let opened: OpenedPresent?
+    let onOpen: () -> Void
+    let onThanks: () -> Void
+
+    @State private var celebration = 0
+
+    private var title: Text {
+        if present.kind == .xmas { return Text("present.xmas.title") }
+        if let age = present.age { return Text("present.birthday.title \(age)") }
+        return Text("present.birthday.titleNoAge")
+    }
+
+    private var item: GardenItem? { GardenItem.with(id: present.itemID) }
+
+    private var colors: [Color] {
+        present.kind == .xmas
+            ? [Color(hex: "#D8F5DF"), Color(hex: "#FFD9D9")]
+            : [Color(hex: "#E6DCFF"), Color(hex: "#FFE1B8")]
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { content }
+            VStack(alignment: .leading, spacing: 14) { content }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: .rect(cornerRadius: 28)
+        )
+        .overlay { ConfettiBurst(trigger: celebration, count: 80).allowsHitTesting(false) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("present-card")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        Text(verbatim: opened != nil ? (item?.shopPicture ?? "🎁") : (present.kind == .xmas ? "🎁" : "🎂"))
+            .font(.system(size: opened != nil ? 56 : 48))
+            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+            title
+                .font(.funkelHeadline)
+            if let opened {
+                let name = item.map { GardenView.name($0) } ?? ""
+                Text("home.gift \(present.stars)")
+                    .font(.funkelBody)
+                if opened.inGarden {
+                    Text("present.inGarden \(name)")
+                        .font(.funkelBody)
+                } else {
+                    Text("present.inBox \(name)")
+                        .font(.funkelBody)
+                }
+            } else {
+                Text("present.wrapped")
+                    .font(.funkelBody)
+            }
+        }
+        // The card is always light, so its text stays dark in dark mode too.
+        .foregroundStyle(Color(hex: "#2B2540"))
+        Spacer(minLength: 0)
+        if opened != nil {
+            button("home.gift.thanks", action: onThanks)
+                .accessibilityIdentifier("present-thanks")
+        } else {
+            button("present.open") {
+                onOpen()
+                celebration += 1
+            }
+            .accessibilityIdentifier("present-open")
+        }
+    }
+
+    private func button(_ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.funkelHeadline)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
+                .foregroundStyle(.white)
+                .background(Color(hex: "#E2558F"), in: .capsule)
+        }
+        .buttonStyle(PressableStyle())
     }
 }
 

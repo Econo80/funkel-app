@@ -52,14 +52,17 @@ struct Farm: Equatable {
     var goods: [Produce: Int]
     var xp: Int
     var orders: FarmOrders?
+    /// Presents (Christmas tree, carousel …) waiting in the gift box to be placed, web field `giftItems`.
+    var giftItems: [String]
 
-    init(profileID: String = "", walletStars: Int = 0, garden: [GardenPlot?] = Farm.emptyGarden(), goods: [Produce: Int] = [:], xp: Int = 0, orders: FarmOrders? = nil) {
+    init(profileID: String = "", walletStars: Int = 0, garden: [GardenPlot?] = Farm.emptyGarden(), goods: [Produce: Int] = [:], xp: Int = 0, orders: FarmOrders? = nil, giftItems: [String] = []) {
         self.profileID = profileID
         self.walletStars = walletStars
         self.garden = garden
         self.goods = Dictionary(uniqueKeysWithValues: Produce.allCases.map { ($0, goods[$0] ?? 0) })
         self.xp = xp
         self.orders = orders
+        self.giftItems = giftItems
     }
 
     func goods(_ kind: Produce) -> Int { goods[kind] ?? 0 }
@@ -387,6 +390,7 @@ extension Farm {
 
     func placementProblem(at cell: Int, itemID: String, now: Date) -> PlacementProblem? {
         guard let item = GardenItem.with(id: itemID) else { return .stars }
+        if item.gift != nil && !giftItems.contains(itemID) { return .stars }
         if level.level < item.level { return .level }
         if walletStars < item.price { return .stars }
         if item.annual && Self.season(on: now).season == .winter { return .winter }
@@ -400,6 +404,7 @@ extension Farm {
     }
 
     /// Places an item (paid from the wallet); every star spent on the farm is one XP.
+    /// A present comes out of the gift box, for free.
     func placing<R: RandomNumberGenerator>(_ itemID: String, at cell: Int, now: Date, using rng: inout R) -> Farm {
         guard let item = GardenItem.with(id: itemID), garden.indices.contains(cell),
               placementProblem(at: cell, itemID: itemID, now: now) == nil
@@ -409,6 +414,9 @@ extension Farm {
             itemId: itemID, plantedDay: FarmDay.key(now), variant: item.variants?.randomElement(using: &rng)
         )
         farm.walletStars -= item.price
+        if item.gift != nil, let index = farm.giftItems.firstIndex(of: itemID) {
+            farm.giftItems.remove(at: index)
+        }
         return farm.withXp(item.price)
     }
 
@@ -438,11 +446,14 @@ extension Farm {
         return space.used <= space.capacity - houses.capacity
     }
 
-    /// Clears whatever covers this cell (no refund, like real gardening).
+    /// Clears whatever covers this cell (no refund, like real gardening). A present goes back into the gift box.
     func clearing(_ cell: Int, now: Date) -> Farm {
         let covered = Self.occupancy(garden)
         guard covered.indices.contains(cell), let anchor = covered[cell], canClear(cell, now: now) else { return self }
         var farm = self
+        if let plot = farm.garden[anchor], plot.item?.gift != nil {
+            farm.giftItems.append(plot.itemId)
+        }
         farm.garden[anchor] = nil
         return farm
     }
