@@ -71,6 +71,8 @@ export interface GardenItem {
   annual?: boolean;
   /** Needs looking after every few days (for a few stars), or it stops working until then. */
   care?: Care;
+  /** Only comes as a present (Christmas or a birthday): never in the shop for stars, kept in the gift box until placed. */
+  gift?: "xmas" | "birthday";
 }
 
 export type CareKind = "feed" | "service" | "repair";
@@ -140,6 +142,15 @@ export const GARDEN_ITEMS: GardenItem[] = [
   { id: "trophy", price: 1, level: 50, category: "decor", stages: ["🏆"], days: [0] },
   { id: "unicorn", price: 200, level: 55, category: "animals", stages: ["🦄"], days: [0], boosts: ["egg", "milk", "wheat", "veg", "apple", "honey", "wool", "bacon", "fish", "wood", "flowers", "mushroom"], care: feed(3) },
   { id: "castle", price: 300, level: 60, category: "decor", stages: ["🏰"], days: [0] },
+  // Presents: pure decoration (they don't make the farm run by itself).
+  { id: "xmastree", price: 0, level: 0, category: "decor", stages: ["🎄"], days: [0], gift: "xmas" },
+  { id: "snowman", price: 0, level: 0, category: "decor", stages: ["⛄"], days: [0], gift: "xmas" },
+  { id: "reindeer", price: 0, level: 0, category: "decor", stages: ["🦌"], days: [0], gift: "xmas" },
+  { id: "sled", price: 0, level: 0, category: "decor", stages: ["🛷"], days: [0], gift: "xmas" },
+  { id: "carousel", price: 0, level: 0, category: "decor", stages: ["🎠"], days: [0], gift: "birthday" },
+  { id: "circus", price: 0, level: 0, category: "decor", stages: ["🎪"], days: [0], gift: "birthday" },
+  { id: "slide", price: 0, level: 0, category: "decor", stages: ["🛝"], days: [0], gift: "birthday" },
+  { id: "kite", price: 0, level: 0, category: "decor", stages: ["🪁"], days: [0], gift: "birthday" },
 ];
 
 export const gardenItem = (id: string) => GARDEN_ITEMS.find((i) => i.id === id);
@@ -427,6 +438,7 @@ export type PlacementProblem = "level" | "stars" | "space" | "home" | "full" | "
 export function placementProblem(p: Profile, cell: number, itemId: string, now: Date): PlacementProblem | undefined {
   const item = gardenItem(itemId);
   if (!item) return "stars";
+  if (item.gift && !(p.giftItems ?? []).includes(itemId)) return "stars";
   if (farmLevel(p.farmXp).level < item.level) return "level";
   if (p.walletStars < item.price) return "stars";
   if (item.annual && seasonOn(now).season === "winter") return "winter";
@@ -447,7 +459,12 @@ export function placeInGarden(p: Profile, cell: number, itemId: string, now: Dat
   garden[anchorFor(p.garden, cell, item)] = {
     itemId, plantedDay: dayKey(now), variant: item.variants ? randomElement(rng, item.variants) : undefined,
   };
-  return withXp({ ...p, walletStars: p.walletStars - item.price, garden }, item.price);
+  return withXp({ ...p, walletStars: p.walletStars - item.price, garden, giftItems: item.gift ? withoutOne(p.giftItems ?? [], itemId) : p.giftItems }, item.price);
+}
+
+function withoutOne(list: string[], id: string): string[] {
+  const i = list.indexOf(id);
+  return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)];
 }
 
 /** Moves whatever covers `from` so that `to` is its new top-left corner (shifted to fit). Keeps its age. */
@@ -475,13 +492,14 @@ export function canClear(p: Profile, cell: number, now: Date): boolean {
   return used <= capacity - item.houses.capacity;
 }
 
-/** Clears whatever covers this cell (no refund, like real gardening). */
+/** Clears whatever covers this cell (no refund, like real gardening). A present goes back into the gift box. */
 export function clearPlot(p: Profile, cell: number, now = new Date()): Profile {
   const anchor = occupancy(p.garden)[cell];
   if (anchor === undefined || !canClear(p, cell, now)) return p;
   const garden = [...p.garden];
+  const itemId = garden[anchor]!.itemId;
   garden[anchor] = null;
-  return { ...p, garden };
+  return gardenItem(itemId)?.gift ? { ...p, garden, giftItems: [...(p.giftItems ?? []), itemId] } : { ...p, garden };
 }
 
 // MARK: Harvest and daily gifts

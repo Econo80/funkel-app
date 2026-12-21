@@ -288,6 +288,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
       pop(at, "✨", "sparkle");
       if (item.price > 0) pop(at, `+${item.price} XP`, "xp", 200);
       if (next.walletStars < item.price) setTool(undefined); // can't afford another
+      if (item.gift && !(next.giftItems ?? []).includes(item.id)) setTool(undefined); // no more in the gift box
       return commit(next);
     }
     if (anchor !== undefined) setToast(describe(anchor));
@@ -337,6 +338,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
     void commit(next);
   };
 
+  const giftBox = profile.giftItems ?? [];
   const pick = (item: GardenItem) => {
     setSheet(undefined);
     setTool({ kind: "place", id: item.id });
@@ -477,9 +479,20 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
             ))}
           </div>
           <div class="shop-cards">
-            {GARDEN_ITEMS.filter((i) => i.category === tab).map((item) => {
+            {GARDEN_ITEMS.filter((i) => i.category === tab && (!i.gift || giftBox.includes(i.id))).map((item) => {
               const lockedLevel = level.level < item.level;
               const affordable = profile.walletStars >= item.price;
+              if (item.gift) {
+                const count = giftBox.filter((id) => id === item.id).length;
+                return (
+                  <button key={item.id} class="shop-card present" onClick={() => pick(item)} data-testid={`shop-${item.id}`}
+                    aria-label={`${name(item.id)}, ${t("garden.present")}`}>
+                    <span class="card-picture" aria-hidden="true"><GardenPicture picture={shopPicture(item)} /></span>
+                    <span class="card-name" aria-hidden="true">{name(item.id)}</span>
+                    <span class="card-price free" aria-hidden="true">{t("garden.present")}{count > 1 ? ` ×${count}` : ""}</span>
+                  </button>
+                );
+              }
               const needsHome = !!item.needs && homeSpace(garden, item.needs, now).capacity === 0;
               const priceText = item.price === 0 ? t("garden.free") : `${item.price} ⭐`;
               const uses = itemUses(item);

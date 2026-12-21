@@ -116,6 +116,10 @@ export interface Profile extends ProfileSettings {
   gardenBonusMinutes?: number;
   /** Stars a grown-up gave that the child hasn't seen yet (thanked for on the home screen). */
   giftStars?: number;
+  /** Presents opened, e.g. "xmas-2026", "birthday-2027". */
+  presents?: string[];
+  /** Present items (Christmas tree, carousel…) waiting in the gift box to be placed in the garden. */
+  giftItems?: string[];
   currentStreak: number;
   longestStreak: number;
   /** Local calendar day, "YYYY-MM-DD". */

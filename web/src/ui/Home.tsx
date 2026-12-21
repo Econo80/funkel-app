@@ -1,11 +1,14 @@
+import { useState } from "preact/hooks";
 import type { ContentLanguage, SubjectDescriptor } from "../content/types";
+import { gardenItem } from "../domain/garden";
+import { presentDue, type Present } from "../domain/presents";
 import { canTakeTest, daysUntilTest } from "../domain/thinkingTest";
 import { displayedStreak, homeSubjects, progressKey, sudokusSolved, type Profile } from "../domain/profile";
 import { t } from "../services/i18n";
 import { BigButton, CircleButton, Confetti, Pip, ProgressRing, StatChip, avatarColor, subjectGlyph } from "./components";
 
 /** The child's home: greeting, streak and stars, and a tile for each subject and game, all on one screen. */
-export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onGiftSeen, onSwitchProfile, onGrownUps }: {
+export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onGiftSeen, onOpenPresent, onSwitchProfile, onGrownUps }: {
   profile: Profile;
   language: ContentLanguage;
   onStart: (s: SubjectDescriptor) => void;
@@ -14,6 +17,8 @@ export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onG
   /** The weekly Denk-Test, with the Denken subject. */
   onTest: (subject: SubjectDescriptor) => void;
   onGiftSeen: () => void;
+  /** Opens today's Christmas or birthday present and saves it. */
+  onOpenPresent: () => { present: Present; inGarden: boolean } | undefined;
   onSwitchProfile: () => void;
   onGrownUps: () => void;
 }) {
@@ -21,6 +26,9 @@ export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onG
   const subjects = homeSubjects(language.subjects, profile);
   const thinking = subjects.find((s) => s.provider === "logic");
   const testReady = canTakeTest(profile);
+  const due = presentDue(profile, new Date());
+  /** The present just unwrapped, shown until the child says thanks. */
+  const [opened, setOpened] = useState<{ present: Present; inGarden: boolean }>();
 
   return (
     <main class="screen home">
@@ -52,6 +60,10 @@ export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onG
             <BigButton color="#E2558F" onClick={onGiftSeen} testId="gift-thanks">{t("home.gift.thanks")}</BigButton>
             <Confetti trigger={profile.giftStars} count={50} />
           </div>
+        )}
+
+        {(opened || due) && (
+          <PresentCard due={due} opened={opened} onOpen={() => setOpened(onOpenPresent())} onThanks={() => setOpened(undefined)} />
         )}
 
         <div class="home-tiles">
@@ -107,5 +119,34 @@ export function Home({ profile, language, onStart, onTest, onPlay, onSudoku, onG
         </div>
       </div>
     </main>
+  );
+}
+
+/** Pip's Christmas or birthday present: wrapped until the child taps it, then what was inside. */
+function PresentCard({ due, opened, onOpen, onThanks }: {
+  due?: Present; opened?: { present: Present; inGarden: boolean }; onOpen: () => void; onThanks: () => void;
+}) {
+  const present = opened?.present ?? due!;
+  const title = present.kind === "xmas" ? t("present.xmas.title")
+    : present.age ? t("present.birthday.title %lld", present.age) : t("present.birthday.titleNoAge");
+  const itemName = t(`garden.item.${present.itemId}`);
+  const picture = gardenItem(present.itemId)?.stages[0] ?? "🎁";
+  return (
+    <div class={`card gift-card present-card ${present.kind}`} role="status" data-testid="present-card">
+      <span class={`gift-icon${opened ? " opened" : " wrapped"}`} aria-hidden="true">{opened ? picture : present.kind === "xmas" ? "🎁" : "🎂"}</span>
+      <span class="gift-text">
+        <strong>{title}</strong>
+        {opened ? (
+          <>
+            <span>{t("home.gift %lld", present.stars)}</span>
+            <span>{opened.inGarden ? t("present.inGarden %@", itemName) : t("present.inBox %@", itemName)}</span>
+          </>
+        ) : <span>{t("present.wrapped")}</span>}
+      </span>
+      {opened
+        ? <BigButton color="#E2558F" onClick={onThanks} testId="present-thanks">{t("home.gift.thanks")}</BigButton>
+        : <BigButton color="#E2558F" onClick={onOpen} testId="present-open">{t("present.open")}</BigButton>}
+      {opened && <Confetti trigger={1} count={80} />}
+    </div>
   );
 }

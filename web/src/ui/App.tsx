@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ContentLibrary } from "../content/library";
 import type { SubjectDescriptor } from "../content/types";
+import { openPresent } from "../domain/presents";
 import { giftSeen, withCurrentAge, type Profile } from "../domain/profile";
 import { t } from "../services/i18n";
 import { deleteProfile, replaceAllProfiles, saveProfile, setMeta } from "../services/storage";
@@ -99,6 +100,11 @@ export function App({ library, initialProfiles, initialActiveId }: {
             onPlay={() => setPlaying(true)}
             onSudoku={() => setPuzzling(true)}
             onGiftSeen={() => void upsert(giftSeen(active))}
+            onOpenPresent={() => {
+              const result = openPresent(active, new Date());
+              if (result) void upsert(result.profile);
+              return result;
+            }}
             onSwitchProfile={() => selectProfile(undefined)}
             onGrownUps={() => setOverlay({ kind: "grownUps" })}
           />

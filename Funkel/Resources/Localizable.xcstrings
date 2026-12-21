@@ -2017,6 +2017,18 @@
         }
       }
     },
+    "garden.item.carousel": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karussell"
+          }
+        }
+      }
+    },
     "garden.item.castle": {
       "comment": "Name of a farm item. (Pips Garten.)",
       "extractionState": "manual",
@@ -2061,6 +2073,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Küken"
+          }
+        }
+      }
+    },
+    "garden.item.circus": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zirkuszelt"
           }
         }
       }
@@ -2257,6 +2281,18 @@
         }
       }
     },
+    "garden.item.kite": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drachen"
+          }
+        }
+      }
+    },
     "garden.item.ladybug": {
       "comment": "UI text. (Play corner; web app for now.)",
       "extractionState": "manual",
@@ -2365,6 +2401,18 @@
         }
       }
     },
+    "garden.item.reindeer": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rentier"
+          }
+        }
+      }
+    },
     "garden.item.road": {
       "comment": "UI text. (Pip's garden and farm; web app for now.)",
       "extractionState": "manual",
@@ -2401,6 +2449,30 @@
         }
       }
     },
+    "garden.item.sled": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlitten"
+          }
+        }
+      }
+    },
+    "garden.item.slide": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rutschbahn"
+          }
+        }
+      }
+    },
     "garden.item.snail": {
       "comment": "UI text. (Play corner; web app for now.)",
       "extractionState": "manual",
@@ -2409,6 +2481,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schnecke"
+          }
+        }
+      }
+    },
+    "garden.item.snowman": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneemann"
           }
         }
       }
@@ -2553,6 +2637,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Windmühle"
+          }
+        }
+      }
+    },
+    "garden.item.xmastree": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weihnachtsbaum"
           }
         }
       }
@@ -2853,6 +2949,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "garden.present": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschenk 🎁"
           }
         }
       }
@@ -4125,6 +4233,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kommt sehr bald in die App!"
+          }
+        }
+      }
+    },
+    "present.birthday.title %lld": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles Gute zum %lld. Geburtstag! 🎉"
+          }
+        }
+      }
+    },
+    "present.birthday.titleNoAge": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles Gute zum Geburtstag! 🎉"
+          }
+        }
+      }
+    },
+    "present.inBox %@": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Pips Garten: %@. Du findest es im Laden unter Deko."
+          }
+        }
+      }
+    },
+    "present.inGarden %@": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu in Pips Garten: %@"
+          }
+        }
+      }
+    },
+    "present.open": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auspacken"
+          }
+        }
+      }
+    },
+    "present.wrapped": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pip hat ein Geschenk für dich. Mach es auf!"
+          }
+        }
+      }
+    },
+    "present.xmas.title": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frohe Weihnachten! 🎄"
           }
         }
       }

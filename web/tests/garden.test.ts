@@ -173,8 +173,8 @@ describe("more land", () => {
   it("has a name-able, buyable picture for every item", () => {
     for (const item of GARDEN_ITEMS) {
       expect(item.stages).toHaveLength(item.days.length);
-      expect(item.price).toBeGreaterThanOrEqual(item.connects ? 0 : 1);
-      expect(item.price === 0).toBe(item.category === "paths");
+      expect(item.price).toBeGreaterThanOrEqual(item.connects || item.gift ? 0 : 1);
+      expect(item.price === 0).toBe(item.category === "paths" || !!item.gift);
       if (item.needs) expect(GARDEN_ITEMS.some((h) => h.houses?.group === item.needs)).toBe(true);
     }
   });
