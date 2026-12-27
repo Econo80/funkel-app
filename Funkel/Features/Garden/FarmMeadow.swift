@@ -143,6 +143,7 @@ struct FarmMeadow: View {
                     care: Farm.needsCare(plot, now: now) ? item.care?.kind : nil,
                     withered: Farm.isWithered(plot, now: now),
                     moving: movingAnchor == anchor,
+                    winter: season == .winter,
                     seed: anchor
                 )
                 .frame(width: CGFloat(item.width) * layout.cell, height: CGFloat(item.height) * layout.cell, alignment: .bottom)
@@ -211,6 +212,8 @@ private struct FarmObject: View {
     /// A field or flower from before the winter: stands still.
     let withered: Bool
     let moving: Bool
+    /// Painted pictures have a winter look (snow on the roof, bare trees).
+    let winter: Bool
     let seed: Int
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -223,6 +226,9 @@ private struct FarmObject: View {
         if item.category == .plants { return .plant }
         return picture.hasPrefix("art:") ? .art : .plain
     }
+
+    /// A painted picture (web/src/art3d) brings its own light and ground shadow.
+    private var painted: Bool { GardenArt.artKey(picture: picture, itemId: item.id) != nil }
 
     private var width: CGFloat { CGFloat(item.width) * cell }
     private var height: CGFloat { CGFloat(item.height) * cell }
@@ -248,7 +254,7 @@ private struct FarmObject: View {
                     .padding(width * 0.06)
                     .frame(width: width, height: height)
             }
-            if kind != .crop {
+            if kind != .crop && !painted {
                 shadow
             }
             animated(pictureView)
@@ -269,7 +275,7 @@ private struct FarmObject: View {
         }
         .overlay(alignment: .topTrailing) {
             if let shown = ready ?? makes {
-                Bubble(emoji: shown.emoji, cell: cell, ring: makes != nil ? Color(hex: "#f2b84b") : nil)
+                Bubble(emoji: shown.emoji, good: shown, cell: cell, ring: makes != nil ? Color(hex: "#f2b84b") : nil)
                     .offset(x: width * 0.08, y: -height * 0.12)
             } else if let care {
                 Bubble(emoji: care.emoji, cell: cell, ring: Color(hex: "#e5675a"))
@@ -299,7 +305,12 @@ private struct FarmObject: View {
     }
 
     @ViewBuilder private var pictureView: some View {
-        if kind == .art {
+        if painted {
+            // Like the web app: 112 % of the squares (buildings 120 %), standing on their bottom edge.
+            let scale: CGFloat = item.category == .buildings ? 1.2 : 1.12
+            GardenPicture(picture: picture, size: emojiSize, itemId: item.id, winter: winter)
+                .frame(width: width * scale, height: height * scale, alignment: .bottom)
+        } else if kind == .art {
             GardenPicture(picture: picture, size: emojiSize)
                 .frame(width: width, height: height * 1.18, alignment: .bottom)
                 .padding(.bottom, height * 0.04)
@@ -358,12 +369,14 @@ private struct FarmObject: View {
 /// building can make now; with a red one: what it needs (food, a service, a repair).
 private struct Bubble: View {
     let emoji: String
+    /// A good shows its painted icon (else the emoji).
+    var good: Produce? = nil
     let cell: CGFloat
     var ring: Color?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let bubble = Text(verbatim: emoji)
+        let bubble = content
             .font(.system(size: cell * 0.3))
             .frame(width: cell * 0.52, height: cell * 0.52)
             .background(.white, in: .circle)
@@ -375,6 +388,15 @@ private struct Bubble: View {
             bubble.phaseAnimator([false, true]) { view, up in
                 view.offset(y: up ? -5 : 0)
             } animation: { _ in .easeInOut(duration: 0.7) }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let good {
+            // The icon fills 78 % of the bubble, like the web app.
+            GoodIcon(good: good, size: cell * 0.52 * 0.78)
+        } else {
+            Text(verbatim: emoji)
         }
     }
 }

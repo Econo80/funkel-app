@@ -5,18 +5,50 @@ import SwiftUI
 // web app's SVG coordinates (a 100 × 100 box, the pond 200 × 100, the
 // windmill 100 × 200) and scaled to fit.
 
-/// An emoji, or a drawn building for "art:<id>".
+/// A garden picture: the painted picture if there is one (its winter look in
+/// winter), else the emoji or the simple drawing for "art:<id>". A painted
+/// picture fills the space it is given, bottom-aligned; an emoji is `size` big.
 struct GardenPicture: View {
     let picture: String
     var size: CGFloat
+    /// Some items look different from the same emoji elsewhere (an apple tree is not just a tree).
+    var itemId: String? = nil
+    var winter = false
 
     var body: some View {
-        if picture.hasPrefix("art:") {
+        if let key = GardenArt.artKey(picture: picture, itemId: itemId) {
+            Image(GardenArt.artImageName(key, winter: winter))
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilityHidden(true)
+        } else if picture.hasPrefix("art:") {
             FarmArt(id: String(picture.dropFirst(4)))
         } else {
             Text(verbatim: picture)
                 .font(.system(size: size))
                 .fixedSize()
+        }
+    }
+}
+
+/// A farm good: its painted icon (`size` points square), else the emoji in the
+/// surrounding font.
+struct GoodIcon: View {
+    let good: Produce
+    var size: CGFloat
+
+    var body: some View {
+        if let key = GardenArt.goodKey(good) {
+            Image(GardenArt.artImageName(key))
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else {
+            Text(verbatim: good.emoji)
         }
     }
 }
@@ -81,12 +113,24 @@ private struct WindmillArt: View {
 
 /// Roads, footpaths and fences drawn to join their neighbours: straight pieces,
 /// corners, T-junctions and crossings all come from the same four "arms".
-/// A piece on its own lies left to right.
+/// A piece on its own lies left to right. The painted piece if there is one,
+/// else drawn.
 struct PathArt: View {
     let id: String
     let links: Farm.Links
 
     var body: some View {
+        if let key = GardenArt.pathKey(id: id, links: links) {
+            Image(GardenArt.artImageName(key))
+                .resizable()
+                .interpolation(.high)
+                .accessibilityHidden(true)
+        } else {
+            drawn
+        }
+    }
+
+    private var drawn: some View {
         Canvas { context, size in
             var c = context
             c.scaleBy(x: size.width / 100, y: size.height / 100)

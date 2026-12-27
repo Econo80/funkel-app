@@ -15,6 +15,8 @@ struct GardenView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// A good's painted icon in the storage list, 1.25 times the text (like the web app).
+    @ScaledMetric(relativeTo: .body) private var goodIconSize: CGFloat = 22
 
     enum Tool: Equatable {
         case place(String)
@@ -420,9 +422,9 @@ struct GardenView: View {
                         if item.connects {
                             PathArt(id: item.id, links: Farm.Links(e: true, w: true)).frame(width: 56, height: 56)
                         } else if item.shopPicture.hasPrefix("art:") {
-                            GardenPicture(picture: item.shopPicture, size: 44).frame(width: 56, height: 56)
+                            GardenPicture(picture: item.shopPicture, size: 44, itemId: item.id).frame(width: 56, height: 56)
                         } else {
-                            GardenPicture(picture: item.shopPicture, size: 44)
+                            GardenPicture(picture: item.shopPicture, size: 44, itemId: item.id).frame(width: 58, height: 58)
                         }
                     }
                     .grayscale(locked ? 1 : 0)
@@ -450,7 +452,7 @@ struct GardenView: View {
             pick(item)
         } label: {
             ShopCardLabel(
-                picture: { GardenPicture(picture: item.shopPicture, size: 44) },
+                picture: { GardenPicture(picture: item.shopPicture, size: 44, itemId: item.id).frame(width: 58, height: 58) },
                 name: LocalizedStringKey(item.nameKey),
                 price: label,
                 free: true
@@ -469,14 +471,19 @@ struct GardenView: View {
             DrawerHeading("garden.storage")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(Produce.allCases) { kind in
-                    Text(verbatim: "\(kind.emoji) \(farm.goods(kind))")
-                        .font(.system(.body, design: .rounded).weight(.heavy))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background {
-                            Capsule().fill(.white).shadow(color: FarmColors.cardEdge, radius: 0, y: 2)
-                        }
-                        .opacity(farm.goods(kind) > 0 ? 1 : 0.45)
+                    HStack(spacing: 5) {
+                        GoodIcon(good: kind, size: goodIconSize)
+                        Text(verbatim: "\(farm.goods(kind))")
+                    }
+                    .font(.system(.body, design: .rounded).weight(.heavy))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background {
+                        Capsule().fill(.white).shadow(color: FarmColors.cardEdge, radius: 0, y: 2)
+                    }
+                    .opacity(farm.goods(kind) > 0 ? 1 : 0.45)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(kind.emoji) \(farm.goods(kind))"))
                 }
             }
             DrawerHeading("garden.ordersToday")

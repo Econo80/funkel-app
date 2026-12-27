@@ -368,8 +368,13 @@ struct OrderCard: View {
     private var wants: some View {
         HStack(spacing: 12) {
             ForEach(Produce.allCases.filter { order.wants($0) > 0 }) { kind in
-                Text(verbatim: "\(order.wants(kind)) \(kind.emoji)")
-                    .foregroundStyle(order.isDone || farm.goods(kind) >= order.wants(kind) ? FarmColors.ink : Color(hex: "#b0a8b9"))
+                HStack(spacing: 4) {
+                    Text(verbatim: "\(order.wants(kind))")
+                    GoodIcon(good: kind, size: 28)
+                }
+                .foregroundStyle(order.isDone || farm.goods(kind) >= order.wants(kind) ? FarmColors.ink : Color(hex: "#b0a8b9"))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(order.wants(kind)) \(kind.emoji)"))
             }
         }
         .font(.system(size: 22, weight: .black, design: .rounded))
@@ -478,7 +483,7 @@ struct LevelUpCard: View {
                                     if item.connects {
                                         PathArt(id: item.id, links: Farm.Links(e: true, w: true)).frame(width: 56, height: 56)
                                     } else {
-                                        GardenPicture(picture: item.shopPicture, size: 40).frame(width: 56, height: 56)
+                                        GardenPicture(picture: item.shopPicture, size: 40, itemId: item.id).frame(width: 56, height: 56)
                                     }
                                 }
                                 .frame(width: 64, height: 64)
