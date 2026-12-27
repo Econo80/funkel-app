@@ -65,7 +65,8 @@ import { playSound } from "../../services/feedback";
 import { t } from "../../services/i18n";
 import { BigButton, CircleButton, Confetti, Sheet } from "../components";
 import { GrownUpGate } from "../GrownUps";
-import { GardenPicture, PathArt } from "./FarmArt";
+import { GardenPicture, GoodIcon, PathArt } from "./FarmArt";
+import { artKey } from "./gardenArt";
 
 type Tool = { kind: "place"; id: string } | { kind: "move"; from?: number } | { kind: "clear" } | undefined;
 type Popup = { id: number; cell: number; text: string; kind: "goods" | "xp" | "sparkle" };
@@ -387,17 +388,18 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
               : item.harvest || item.id === "flower" ? " crop"
               : item.category === "plants" ? " plant"
               : picture.startsWith("art:") ? " art" : "";
+            const painted = plot && !item?.connects && artKey(picture, plot.itemId) ? (item?.category === "buildings" ? " pic bldg" : " pic") : "";
             const moving = tool?.kind === "move" && tool.from === i;
             return (
               <button key={i}
-                class={`farm-tile${plot ? " filled" : ""}${kind}${building ? " building" : ""}${placed === i ? " pop-in" : ""}${moving ? " moving" : ""}${produce ? " ready" : ""}${care ? " tired" : ""}${withered ? " withered" : ""}`}
+                class={`farm-tile${plot ? " filled" : ""}${kind}${painted}${building ? " building" : ""}${placed === i ? " pop-in" : ""}${moving ? " moving" : ""}${produce ? " ready" : ""}${care ? " tired" : ""}${withered ? " withered" : ""}`}
                 style={{ gridColumn: `${col + 1} / span ${w}`, gridRow: `${row + 1} / span ${h}`, zIndex: plot ? 2 + (row + h) * 2 : 1, "--delay": `${-((i * 37) % 23) / 10}s` } as never}
                 onClick={() => tapCell(i)} aria-label={plot ? name(plot.itemId) : t("garden.empty")} data-testid="garden-plot" data-item={plot?.itemId} data-cell={i}>
                 {item?.connects ? <PathArt id={item.id} links={connections(garden, i)} />
-                  : plot && <span class="obj" aria-hidden="true"><span class="obj-picture"><GardenPicture picture={picture} /></span></span>}
+                  : plot && <span class="obj" aria-hidden="true"><span class="obj-picture"><GardenPicture picture={picture} itemId={plot.itemId} winter={season.season === "winter"} /></span></span>}
                 {building && <span class="hammer" aria-hidden="true">🔨</span>}
-                {produce && <span class="bubble" aria-hidden="true">{PRODUCE_EMOJI[produce]}</span>}
-                {makes && <span class="bubble make" aria-hidden="true">{PRODUCE_EMOJI[makes]}</span>}
+                {produce && <span class="bubble" aria-hidden="true"><GoodIcon good={produce} /></span>}
+                {makes && <span class="bubble make" aria-hidden="true"><GoodIcon good={makes} /></span>}
                 {care && <span class="bubble care" aria-hidden="true">{CARE_EMOJI[care.kind]}</span>}
               </button>
             );
@@ -487,7 +489,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
                 return (
                   <button key={item.id} class="shop-card present" onClick={() => pick(item)} data-testid={`shop-${item.id}`}
                     aria-label={`${name(item.id)}, ${t("garden.present")}`}>
-                    <span class="card-picture" aria-hidden="true"><GardenPicture picture={shopPicture(item)} /></span>
+                    <span class="card-picture" aria-hidden="true"><GardenPicture picture={shopPicture(item)} itemId={item.id} /></span>
                     <span class="card-name" aria-hidden="true">{name(item.id)}</span>
                     <span class="card-price free" aria-hidden="true">{t("garden.present")}{count > 1 ? ` ×${count}` : ""}</span>
                   </button>
@@ -501,7 +503,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
                   onClick={() => pick(item)} data-testid={`shop-${item.id}`}
                   aria-label={`${name(item.id)}, ${priceText}${uses.length ? `, ${uses.join(", ")}` : ""}${lockedLevel ? `, ${t("garden.level %lld", item.level)}` : ""}`}>
                   <span class="card-picture" aria-hidden="true">
-                    {item.connects ? <PathArt id={item.id} links={{ n: false, e: true, s: false, w: true }} /> : <GardenPicture picture={shopPicture(item)} />}
+                    {item.connects ? <PathArt id={item.id} links={{ n: false, e: true, s: false, w: true }} /> : <GardenPicture picture={shopPicture(item)} itemId={item.id} />}
                   </span>
                   <span class="card-name" aria-hidden="true">{name(item.id)}</span>
                   {uses.length > 0 && <span class="card-uses" aria-hidden="true" data-testid="shop-uses">{uses.join(" · ")}</span>}
@@ -531,7 +533,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
           <h3 class="sheet-heading">{t("garden.storage")}</h3>
           <div class="goods-row">
             {PRODUCE.map((k) => (
-              <span key={k} class={`goods-chip${profile.farmGoods[k] ? "" : " empty"}`}>{PRODUCE_EMOJI[k]} {profile.farmGoods[k] ?? 0}</span>
+              <span key={k} class={`goods-chip${profile.farmGoods[k] ? "" : " empty"}`}><GoodIcon good={k} /> {profile.farmGoods[k] ?? 0}</span>
             ))}
           </div>
           <h3 class="sheet-heading">{t("garden.ordersToday")}</h3>
@@ -541,7 +543,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
               <div key={o.id} class={`order-card${o.done ? " done" : ""}`} data-testid="farm-order">
                 <span class="order-wants">
                   {PRODUCE.filter((k) => o.wants[k]).map((k) => (
-                    <span key={k} class={o.done || (profile.farmGoods[k] ?? 0) >= o.wants[k]! ? "have" : "need"}>{o.wants[k]} {PRODUCE_EMOJI[k]}</span>
+                    <span key={k} class={o.done || (profile.farmGoods[k] ?? 0) >= o.wants[k]! ? "have" : "need"}>{o.wants[k]} <GoodIcon good={k} /></span>
                   ))}
                 </span>
                 <span class="order-reward">+{o.stars} ⭐ · +{o.xp} XP</span>
@@ -619,7 +621,7 @@ export function Garden({ profile: saved, onSave, onBack }: { profile: Profile; o
                 <div class="unlock-row">
                   {unlockedAt(levelUp).map((item) => (
                     <span key={item.id} class="unlock-item">
-                      <span class="card-picture" aria-hidden="true"><GardenPicture picture={shopPicture(item)} /></span>
+                      <span class="card-picture" aria-hidden="true"><GardenPicture picture={shopPicture(item)} itemId={item.id} /></span>
                       <span>{name(item.id)}</span>
                     </span>
                   ))}

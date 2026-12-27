@@ -1,3 +1,7 @@
+import type { Produce } from "../../domain/garden";
+import { PRODUCE_EMOJI } from "../../domain/garden";
+import { artKey, artSrc, goodKey, pathKey } from "./gardenArt";
+
 /** Drawn farm buildings (there are no emoji for a barn or a chicken coop). */
 export function FarmArt({ id }: { id: string }) {
   switch (id) {
@@ -103,6 +107,8 @@ type Links = { n: boolean; e: boolean; s: boolean; w: boolean };
  * A piece on its own lies left to right.
  */
 export function PathArt({ id, links }: { id: string; links: Links }) {
+  const painted = pathKey(id, links);
+  if (painted) return <img class="path-art" src={artSrc(painted)} alt="" draggable={false} />;
   const l = links.n || links.e || links.s || links.w ? links : { n: false, e: true, s: false, w: true };
   if (id === "fence") {
     const rails = (y: number) => <path d={`M${l.w ? 0 : 50} ${y} H${l.e ? 100 : 50} M${50 - (y - 50)} ${l.n ? 0 : 50} V${l.s ? 100 : 50}`} />;
@@ -131,7 +137,18 @@ export function PathArt({ id, links }: { id: string; links: Links }) {
   );
 }
 
-/** An emoji, or a drawn building for "art:<id>". */
-export function GardenPicture({ picture }: { picture: string }) {
+/**
+ * A garden picture: the painted picture if there is one (its winter look in
+ * winter), else the emoji or the simple drawing for "art:<id>".
+ */
+export function GardenPicture({ picture, itemId, winter = false }: { picture: string; itemId?: string; winter?: boolean }) {
+  const key = artKey(picture, itemId);
+  if (key) return <img class="garden-img" src={artSrc(key, winter)} alt="" draggable={false} />;
   return picture.startsWith("art:") ? <FarmArt id={picture.slice(4)} /> : <>{picture}</>;
+}
+
+/** A farm good: its painted icon, else the emoji. */
+export function GoodIcon({ good }: { good: Produce }) {
+  const key = goodKey(good);
+  return key ? <img class="good-img" src={artSrc(key)} alt="" draggable={false} /> : <>{PRODUCE_EMOJI[good]}</>;
 }

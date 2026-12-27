@@ -456,6 +456,14 @@ p { line-height: 1.4; }
 .farm-tile.art .obj::before { left: 6%; right: 6%; bottom: 3%; height: 18%; }
 .farm-tile.art .obj-picture { width: 100%; height: 118%; }
 .farm-tile .farm-art { width: 100%; height: 100%; }
+/* Painted pictures (art3d) bring their own light and ground shadow. */
+.garden-img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+.farm-tile.pic .obj { padding-bottom: 0; }
+.farm-tile.pic .obj::before { display: none; }
+.farm-tile.pic .obj-picture { width: 112%; height: 112%; flex: none; filter: none; }
+.farm-tile.pic.bldg .obj-picture { width: 120%; height: 120%; }
+.good-img { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.3em; pointer-events: none; -webkit-user-drag: none; }
+.bubble .good-img { width: 78%; height: 78%; vertical-align: 0; }
 
 /* Fields: tilled soil under crops; ready crops glow. */
 .farm-tile.crop::before {
@@ -570,6 +578,7 @@ p { line-height: 1.4; }
 .shop-card.locked .card-picture { filter: grayscale(1) opacity(0.45); }
 .card-picture { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 2.8rem; border-radius: 18px; background: radial-gradient(circle at 50% 60%, #e9f7df, #d3eec4); }
 .card-picture svg { width: 56px; height: 56px; }
+.card-picture .garden-img { width: 58px; height: 58px; }
 .card-name { font-weight: 800; font-size: 0.9rem; text-align: center; line-height: 1.15; }
 .card-price { font-weight: 800; font-size: 0.9rem; padding: 3px 10px; border-radius: 99px; background: #fff1c7; }
 .card-price.free { background: #d7f5cf; }
