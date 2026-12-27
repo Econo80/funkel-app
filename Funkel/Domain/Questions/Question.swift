@@ -68,8 +68,11 @@ enum QuestionVisual: Equatable, Sendable {
     case equation(String)
     /// Denken: pictures in a row, or a grid with `columns` (3×3 fields,
     /// analogies, picture sums); "❓" marks the gap, signs such as "+" or "➡️"
-    /// stand between pictures and "" is an empty cell.
+    /// stand between pictures and "" is an empty cell. A "fig:…" item is a
+    /// drawn figure (see `Figures`).
     case tiles(items: [String], columns: Int?)
+    /// Denken: facts to reason from, one per line ("Lea ist grösser als Noah.").
+    case statements(lines: [String])
 }
 
 enum QuestionFormat: Equatable, Sendable {
@@ -83,7 +86,8 @@ struct AnswerOption: Identifiable, Equatable, Sendable {
     let id: Int
     let text: String
     /// When set and pictures are enabled, the option shows the emoji large
-    /// with `text` as its accessibility label.
+    /// with `text` as its accessibility label: a picture (vocabulary), a
+    /// group to count (maths) or a drawn figure "fig:…" (Denken).
     let emoji: String?
 
     init(id: Int, text: String, emoji: String? = nil) {

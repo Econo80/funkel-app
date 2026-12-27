@@ -466,6 +466,24 @@ final class GardenTests: XCTestCase {
         return farm.placing(id, at: cell, now: nov(d), using: &rng)
     }
 
+    func testNeverOrdersWhatTheFarmCantMakeThisSeason() throws {
+        // Winter 2026: 23–29 November. Trees, the beehive and fields don't work then.
+        var p = place(place(place(rich(), 0, "tree"), 1, "beehive"), 2, "appletree")
+        p = place(place(p, 3, "coop"), 4, "chick", 2)
+        let winterDay = nov(25)
+        let springDay = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 10))!
+        let spring = Farm.producibleGoods(p.garden, now: springDay)
+        for kind in [Produce.wood, .honey, .apple, .egg] {
+            XCTAssertTrue(spring.contains(kind), "\(kind)")
+        }
+        XCTAssertEqual(Farm.producibleGoods(p.garden, now: winterDay), [.egg])
+        let orders = try XCTUnwrap(p.withTodaysOrders(now: winterDay).orders?.orders)
+        XCTAssertFalse(orders.isEmpty)
+        for order in orders {
+            XCTAssertEqual(Array(order.wants.keys), ["egg"])
+        }
+    }
+
     func testSeasonsTurnEveryWeekAndBeforeTheFirstFarmYearItIsSpring() {
         XCTAssertEqual(Farm.season(on: day(20)).season, .spring)
         XCTAssertEqual(Farm.season(on: nov(5)), SeasonDay(season: .spring, day: 3, daysLeft: 4, startDay: "2026-11-02"))

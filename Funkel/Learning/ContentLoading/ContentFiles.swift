@@ -113,7 +113,8 @@ struct QuestionBank: Decodable, Sendable {
 
 // MARK: - logic.json (provider: logic)
 
-/// Denken: groups for "what doesn't fit" and picture analogies (web: LogicContent).
+/// Denken: groups for "what doesn't fit", picture and word analogies, names
+/// and words for ordering, syllogisms and codes (web: LogicContent).
 struct LogicContent: Decodable, Sendable {
     struct Group: Decodable, Sendable, Identifiable {
         let id: String
@@ -135,6 +136,39 @@ struct LogicContent: Decodable, Sendable {
         let explanation: String
     }
 
+    /// A word analogy: a → b, c → answer (Hund → bellen, Katze → miauen).
+    struct VerbalAnalogy: Decodable, Sendable {
+        let minAge: Double
+        let a: String
+        let b: String
+        let c: String
+        let answer: String
+        let wrong: [String]
+        let explanation: String?
+    }
+
+    /// "Which word doesn't fit": items that belong together, and the odd one.
+    struct VerbalOdd: Decodable, Sendable {
+        let minAge: Double
+        let items: [String]
+        let odd: String
+        let explanation: String
+    }
+
+    /// Made-up words for syllogisms ("Alle Wumpel sind grün").
+    struct Nonsense: Decodable, Sendable {
+        let nouns: [String]
+        let properties: [String]
+        let names: [String]
+    }
+
     let groups: [Group]
     let analogies: [Analogy]
+    /// First names for ordering puzzles ("Lea ist grösser als Noah").
+    var people: [String]? = nil
+    var nonsense: Nonsense? = nil
+    /// Short words in capitals (A–Z only) for secret codes.
+    var codeWords: [String]? = nil
+    var verbalAnalogies: [VerbalAnalogy]? = nil
+    var verbalOdd: [VerbalOdd]? = nil
 }

@@ -77,7 +77,41 @@ private struct QuestionVisualView: View {
 
         case let .tiles(items, columns):
             LogicTiles(items: items, columns: columns)
+
+        case let .statements(lines):
+            StatementList(lines: lines)
         }
+    }
+}
+
+/// Denken: facts to reason from, one per line, left-aligned in soft purple
+/// rows (web: `.statements`).
+private struct StatementList: View {
+    let lines: [String]
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @ScaledMetric(relativeTo: .title3) private var phoneSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .title3) private var padSize: CGFloat = 21
+
+    var body: some View {
+        let isLarge = horizontalSizeClass == .regular && verticalSizeClass == .regular
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(lines.indices, id: \.self) { index in
+                Text(verbatim: lines[index])
+                    .font(.system(size: isLarge ? padSize : phoneSize, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: "#7B61D9").opacity(0.08), in: .rect(cornerRadius: 12))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+        .accessibilityIdentifier("logic-statements")
     }
 }
 
@@ -100,12 +134,35 @@ private struct LogicTiles: View {
     @ScaledMetric(relativeTo: .largeTitle) private var arrowFont: CGFloat = 26
     @ScaledMetric(relativeTo: .largeTitle) private var rowSignWidth: CGFloat = 22
     @ScaledMetric(relativeTo: .largeTitle) private var gridSignWidth: CGFloat = 26
+    @ScaledMetric(relativeTo: .title2) private var wordFont: CGFloat = 20
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Words in tiles (codes, word analogies): letters only, smaller than pictures.
+    static func isWord(_ item: String) -> Bool {
+        guard item.count >= 2, let first = item.first, first.isLetter else { return false }
+        return item.allSatisfy { $0.isLetter || $0.isWhitespace || $0 == "-" }
+    }
+
+    /// Drawn figures ("fig:…") make the field a figure puzzle: fixed square tiles.
+    private var hasFigures: Bool { items.contains(where: Figures.isFig) }
+
+    /// Square size of figure tiles and the gap next to them (web: `.figure-tile`):
+    /// one big figure alone, a field, or a row; bigger on an iPad.
+    private func figureSize(inGrid: Bool) -> CGFloat {
+        if items.count == 1 { return 120 }
+        let isLarge = horizontalSizeClass == .regular && verticalSizeClass == .regular
+        if inGrid { return isLarge ? 96 : 80 }
+        return isLarge ? 70 : 54
+    }
 
     /// Fields with two or three pictures per cell (from age 9) get smaller
-    /// pictures, so three cells fit a phone. Numbers don't count: they shrink
-    /// to fit on their own.
+    /// pictures, so three cells fit a phone. Numbers, words and figures don't
+    /// count: they size themselves.
     private var pictureScale: CGFloat {
-        switch items.filter({ Int($0) == nil }).map(\.count).max() ?? 1 {
+        let pictures = items.filter { Int($0) == nil && !Figures.isFig($0) && !Self.isWord($0) }
+        switch pictures.map(\.count).max() ?? 1 {
         case ...1: 1
         case 2: 0.8
         default: 0.62
@@ -157,7 +214,38 @@ private struct LogicTiles: View {
 
     @ViewBuilder
     private func tile(_ item: String, inGrid: Bool) -> some View {
+        if Figures.isFig(item) {
+            let side = figureSize(inGrid: inGrid)
+            FigureView(spec: item)
+                .padding(4)
+                .frame(width: side, height: side)
+                .background(Color.white, in: .rect(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Self.neutral.opacity(0.18), lineWidth: 1)
+                }
+        } else if item == LogicPuzzleGenerator.missing && hasFigures {
+            let side = figureSize(inGrid: inGrid)
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Self.purple.opacity(0.08))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Self.purple, style: StrokeStyle(lineWidth: 3, dash: [7, 5]))
+                }
+                .overlay {
+                    Text(verbatim: item)
+                        .font(.system(size: min(side * 0.5, rowFont), weight: .heavy, design: .rounded))
+                }
+                .frame(width: side, height: side)
+        } else {
+            textTile(item, inGrid: inGrid)
+        }
+    }
+
+    @ViewBuilder
+    private func textTile(_ item: String, inGrid: Bool) -> some View {
         let isGap = item == LogicPuzzleGenerator.missing
+        let isWord = Self.isWord(item)
         // Signs and empty cells (spacers in picture sums) are shown without a background.
         let isSign = LogicPuzzleGenerator.operators.contains(item)
         let isBlank = item.isEmpty
@@ -168,11 +256,12 @@ private struct LogicTiles: View {
             ? (inGrid ? gridSignWidth * scale : rowSignWidth)
             : (inGrid ? gridSize * scale : rowWidth)
         Text(verbatim: item)
-            .font(.system(size: isSign ? arrowFont * scale : pictureFont, weight: .heavy, design: .rounded))
+            .font(.system(size: isSign ? arrowFont * scale : (isWord ? wordFont : pictureFont), weight: .heavy, design: .rounded))
+            .tracking(isWord ? wordFont * 0.04 : 0)
             .foregroundStyle(Palette.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, isWord ? 10 : 4)
             .frame(minWidth: minWidth, minHeight: cellSize)
             .background {
                 if !isSign && !isBlank {

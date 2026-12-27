@@ -65,6 +65,14 @@ private struct ChoiceGrid: View {
         )
     }
 
+    /// Drawn figures are at most 5.5rem (88 pt) like the web app, and never wider than a column.
+    private var figureSize: CGFloat {
+        guard gridWidth > 0 else { return 88 }
+        let columns = CGFloat(columnCount)
+        let columnWidth = (gridWidth - Self.spacing * (columns - 1)) / columns - Self.buttonPadding * 2
+        return max(40, min(88, columnWidth))
+    }
+
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: columnCount), spacing: Self.spacing) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
@@ -73,7 +81,8 @@ private struct ChoiceGrid: View {
                     state: state(for: index),
                     color: color,
                     fontSize: fontSize,
-                    usesLongStyle: usesLongStyle
+                    usesLongStyle: usesLongStyle,
+                    figureSize: figureSize
                 ) {
                     viewModel.choose(optionIndex: index)
                 }
@@ -108,6 +117,8 @@ private struct ChoiceButton: View {
     let color: Color
     let fontSize: CGFloat
     let usesLongStyle: Bool
+    /// Side of a drawn figure answer.
+    var figureSize: CGFloat = 88
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var emojiSize: CGFloat = 30
@@ -155,7 +166,13 @@ private struct ChoiceButton: View {
 
     @ViewBuilder
     private var content: some View {
-        if let emoji = option.emoji {
+        if let emoji = option.emoji, Figures.isFig(emoji) {
+            // A drawn Denken figure on its own white square (web: `.choice-figure`).
+            FigureView(spec: emoji)
+                .padding(4)
+                .frame(width: figureSize, height: figureSize)
+                .background(Color.white, in: .rect(cornerRadius: 10))
+        } else if let emoji = option.emoji {
             // A word with a picture (vocabulary) is shown big; a numbered
             // group of objects (maths) keeps the counting size, even for one.
             let isCountingGroup = Int(option.text) != nil

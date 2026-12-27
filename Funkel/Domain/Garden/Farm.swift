@@ -600,12 +600,18 @@ extension Farm {
 // MARK: Orders
 
 extension Farm {
-    /// Goods this farm can make: from what's on it, grown or not, and what its buildings make from those.
-    static func producibleGoods(_ garden: [GardenPlot?]) -> [Produce] {
+    /// Goods this farm can make this season: from what's on it (grown or still
+    /// growing, but not withered or resting for the winter), and what its
+    /// buildings make from those. So winter orders never ask for wood, apples,
+    /// honey or crops. Without `now` the season is ignored.
+    static func producibleGoods(_ garden: [GardenPlot?], now: Date? = nil) -> [Produce] {
         var kinds = Set<Produce>()
         var recipes: [Recipe] = []
+        let winter = now.map { season(on: $0).season == .winter } ?? false
         for plot in garden {
-            guard let item = plot?.item else { continue }
+            guard let plot, let item = plot.item else { continue }
+            if let now, isWithered(plot, now: now) { continue }
+            if winter && restsInWinter(item) { continue }
             if let kind = item.produce ?? item.harvest { kinds.insert(kind) }
             if let recipe = item.recipe { recipes.append(recipe) }
         }
@@ -625,7 +631,7 @@ extension Farm {
     /// per day, the same ones the web app would make for this child.
     func withTodaysOrders(now: Date) -> Farm {
         let today = FarmDay.key(now)
-        let kinds = Self.producibleGoods(garden)
+        let kinds = Self.producibleGoods(garden, now: now)
         if let current = orders, current.day == today, !current.orders.isEmpty || kinds.isEmpty { return self }
         var rng = Mulberry32(seed: Mulberry32.hash("\(profileID):\(today)"))
         let farmLevel = level.level
