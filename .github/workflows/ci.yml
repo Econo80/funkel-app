@@ -47,9 +47,9 @@ jobs:
     name: Build, test & screenshots (iOS Simulator)
     if: github.event_name == 'workflow_dispatch'
     needs: content
-    # macOS 26 runners carry Xcode 27, which App Store Connect requires from April 2027.
-    # Set repo variable MAC_RUNNER to another macOS 26 label when these are short; delete it to go back.
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    # The xcode-27 runners (macOS 27) carry Xcode 27; App Store Connect requires its iOS 27 SDK from April 2027.
+    # Set repo variable MAC_RUNNER to another label when these are short; delete it to go back.
+    runs-on: ${{ vars.MAC_RUNNER || 'xcode-27' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
