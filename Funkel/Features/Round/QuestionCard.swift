@@ -163,9 +163,9 @@ private struct LogicTiles: View {
     private var pictureScale: CGFloat {
         let pictures = items.filter { Int($0) == nil && !Figures.isFig($0) && !Self.isWord($0) }
         switch pictures.map(\.count).max() ?? 1 {
-        case ...1: 1
-        case 2: 0.8
-        default: 0.62
+        case ...1: return 1
+        case 2: return 0.8
+        default: return 0.62
         }
     }
 
