@@ -9,12 +9,14 @@ export type QuestionVisual =
   /** Copying: the text to write out. */
   | { kind: "copy"; text: string }
   /** Denken: pictures in a row, or a grid with `columns` (3×3 matrices, analogies); "❓" marks the gap. */
-  | { kind: "tiles"; items: string[]; columns?: number };
+  | { kind: "tiles"; items: string[]; columns?: number }
+  /** Denken: facts to reason from, one per line ("Lea ist grösser als Noah."). */
+  | { kind: "statements"; lines: string[] };
 
 export interface AnswerOption {
   id: number;
   text: string;
-  /** Shown instead of the text: a picture (vocabulary) or a group to count (maths). */
+  /** Shown instead of the text: a picture (vocabulary), a group to count (maths) or a figure "fig:…" (Denken). */
   emoji?: string;
 }
 

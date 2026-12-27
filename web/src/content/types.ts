@@ -108,7 +108,34 @@ export interface LogicAnalogy {
   explanation: string;
 }
 
+/** A word analogy: a → b, c → answer (Hund → bellen, Katze → miauen). */
+export interface LogicVerbalAnalogy {
+  minAge: number;
+  a: string;
+  b: string;
+  c: string;
+  answer: string;
+  wrong: string[];
+  explanation?: string;
+}
+
+/** "Which word doesn't fit": items that belong together, and the odd one. */
+export interface LogicVerbalOdd {
+  minAge: number;
+  items: string[];
+  odd: string;
+  explanation: string;
+}
+
 export interface LogicContent {
   groups: LogicGroup[];
   analogies: LogicAnalogy[];
+  /** First names for ordering puzzles ("Lea ist grösser als Noah"). */
+  people?: string[];
+  /** Made-up words for syllogisms ("Alle Wumpel sind grün"). */
+  nonsense?: { nouns: string[]; properties: string[]; names: string[] };
+  /** Short words in capitals (A–Z only) for secret codes. */
+  codeWords?: string[];
+  verbalAnalogies?: LogicVerbalAnalogy[];
+  verbalOdd?: LogicVerbalOdd[];
 }

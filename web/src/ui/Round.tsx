@@ -12,6 +12,8 @@ import { playSound, speak, stopSpeaking, vibrate } from "../services/feedback";
 import { t } from "../services/i18n";
 import { providerFor } from "../providers";
 import { OPERATORS } from "../providers/logic";
+import { isFig } from "../domain/figures";
+import { FigureView } from "./FigureView";
 import { BigButton, CircleButton, Confetti, Pip, avatarColor, fittingFontSize } from "./components";
 
 const PRAISE = ["feedback.correct.1", "feedback.correct.2", "feedback.correct.3", "feedback.correct.4", "feedback.correct.5"];
@@ -230,6 +232,9 @@ function ProgressDots({ results, current, total, color }: { results: boolean[]; 
   );
 }
 
+/** Words in Denken tiles (codes, word analogies) get a smaller font than pictures. */
+const isWordTile = (item: string) => /^[\p{L}][\p{L}\s-]+$/u.test(item);
+
 function QuestionCard({ question, color, onListen }: { question: Question; color: string; onListen: (text: string) => void }) {
   const visual = question.visual;
   // Screen readers hear the same words as read-aloud ("3 plus 4", not "3 · 4");
@@ -247,8 +252,17 @@ function QuestionCard({ question, color, onListen }: { question: Question; color
       {visual?.kind === "copy" && <p class="copy-text" aria-hidden={label ? "true" : undefined}>{visual.text}</p>}
       {visual?.kind === "tiles" && (
         <div class={`visual-tiles${visual.columns ? " grid" : ""}`} style={visual.columns ? { gridTemplateColumns: `repeat(${visual.columns}, auto)` } : undefined} aria-hidden="true" data-testid="logic-tiles">
-          {visual.items.map((item, i) => <span key={i} class={`tile${item === "❓" ? " gap" : ""}${OPERATORS.includes(item) ? " arrow" : ""}${item === "" ? " blank" : ""}`}>{item}</span>)}
+          {visual.items.map((item, i) => (
+            <span key={i} class={`tile${item === "❓" ? " gap" : ""}${OPERATORS.includes(item) ? " arrow" : ""}${item === "" ? " blank" : ""}${isFig(item) ? " figure-tile" : ""}${isWordTile(item) ? " word" : ""}`}>
+              {isFig(item) ? <FigureView spec={item} /> : item}
+            </span>
+          ))}
         </div>
+      )}
+      {visual?.kind === "statements" && (
+        <ul class="statements" aria-hidden={label ? "true" : undefined} data-testid="logic-statements">
+          {visual.lines.map((line, i) => <li key={i}>{line}</li>)}
+        </ul>
       )}
       {visual?.kind === "equation" && <div class="visual-equation" style={{ color }} aria-hidden={label ? "true" : undefined}>{visual.text}</div>}
       {visual?.kind === "countable" && (
@@ -309,7 +323,9 @@ function ChoiceGrid({ state, options, correctIndex, color, onChoose }: {
             onClick={() => onChoose(i)}
             data-testid={import.meta.env.DEV ? (i === correctIndex ? "answer-correct" : "answer-wrong") : undefined}
           >
-            {option.emoji ? (
+            {option.emoji && isFig(option.emoji) ? (
+              <span aria-hidden="true" class="choice-figure"><FigureView spec={option.emoji} /></span>
+            ) : option.emoji ? (
               <span aria-hidden="true" class={isGroup ? "choice-group" : "choice-picture"}>{option.emoji}</span>
             ) : (
               <span aria-hidden="true" style={{ fontSize: `${fontSize}px`, fontWeight: longStyle ? 600 : 700 }}>{option.text}</span>

@@ -482,5 +482,1489 @@
       ],
       "explanation": "Mit der Geige macht man Musik, mit dem Pinsel ein Bild."
     }
+  ],
+  "people": [
+    "Lea",
+    "Noah",
+    "Mia",
+    "Luca",
+    "Elin",
+    "Leon",
+    "Nina",
+    "Jonas",
+    "Lina",
+    "Matteo",
+    "Emma",
+    "Levin",
+    "Sara",
+    "Tim",
+    "Alina",
+    "Nico"
+  ],
+  "nonsense": {
+    "nouns": [
+      "Wumpel",
+      "Zoggel",
+      "Brummel",
+      "Fimpel",
+      "Plüffel",
+      "Knorzel",
+      "Schlumpel",
+      "Gribbel"
+    ],
+    "properties": [
+      "grün",
+      "flauschig",
+      "schnell",
+      "rund",
+      "laut",
+      "klebrig",
+      "gestreift",
+      "winzig"
+    ],
+    "names": [
+      "Bobo",
+      "Kiki",
+      "Tuli",
+      "Momo",
+      "Pipa",
+      "Zazu"
+    ]
+  },
+  "codeWords": [
+    "HUND",
+    "KATZE",
+    "MAUS",
+    "BAUM",
+    "HAUS",
+    "BROT",
+    "SONNE",
+    "MOND",
+    "BERG",
+    "KUH",
+    "APFEL",
+    "BALL",
+    "ZUG",
+    "BOOT",
+    "VOGEL",
+    "FISCH",
+    "WOLKE",
+    "REGEN",
+    "STERN",
+    "BLUME",
+    "SCHULE",
+    "WALD",
+    "KAESE",
+    "SCHNEE",
+    "FUCHS",
+    "GARTEN",
+    "BIRNE",
+    "LAMPE",
+    "TIGER",
+    "PFERD"
+  ],
+  "verbalAnalogies": [
+    {
+      "minAge": 8,
+      "a": "Hund",
+      "b": "bellen",
+      "c": "Katze",
+      "answer": "miauen",
+      "wrong": [
+        "schnurren",
+        "bellen",
+        "fressen"
+      ],
+      "explanation": "Ein Hund bellt, eine Katze miaut."
+    },
+    {
+      "minAge": 8,
+      "a": "Vogel",
+      "b": "Nest",
+      "c": "Biene",
+      "answer": "Bienenstock",
+      "wrong": [
+        "Honig",
+        "Blume",
+        "Nest"
+      ],
+      "explanation": "Ein Vogel wohnt im Nest, eine Biene im Bienenstock."
+    },
+    {
+      "minAge": 8,
+      "a": "Fuss",
+      "b": "Schuh",
+      "c": "Hand",
+      "answer": "Handschuh",
+      "wrong": [
+        "Finger",
+        "Socke",
+        "Ring"
+      ],
+      "explanation": "Am Fuss trägt man einen Schuh, an der Hand einen Handschuh."
+    },
+    {
+      "minAge": 8,
+      "a": "heiss",
+      "b": "kalt",
+      "c": "hell",
+      "answer": "dunkel",
+      "wrong": [
+        "warm",
+        "Licht",
+        "Sonne"
+      ],
+      "explanation": "Heiss ist das Gegenteil von kalt, hell das Gegenteil von dunkel."
+    },
+    {
+      "minAge": 8,
+      "a": "Kuh",
+      "b": "Kalb",
+      "c": "Pferd",
+      "answer": "Fohlen",
+      "wrong": [
+        "Lamm",
+        "Ferkel",
+        "Stall"
+      ],
+      "explanation": "Das Junge der Kuh ist ein Kalb, das Junge des Pferdes ein Fohlen."
+    },
+    {
+      "minAge": 8,
+      "a": "Auge",
+      "b": "sehen",
+      "c": "Ohr",
+      "answer": "hören",
+      "wrong": [
+        "riechen",
+        "Kopf",
+        "sprechen"
+      ],
+      "explanation": "Mit dem Auge sieht man, mit dem Ohr hört man."
+    },
+    {
+      "minAge": 8,
+      "a": "Brot",
+      "b": "Bäcker",
+      "c": "Fleisch",
+      "answer": "Metzger",
+      "wrong": [
+        "Koch",
+        "Bauer",
+        "Wurst"
+      ],
+      "explanation": "Brot macht der Bäcker, Fleisch verkauft der Metzger."
+    },
+    {
+      "minAge": 8,
+      "a": "Winter",
+      "b": "Schnee",
+      "c": "Herbst",
+      "answer": "Laub",
+      "wrong": [
+        "Sommer",
+        "Kälte",
+        "Ferien"
+      ],
+      "explanation": "Im Winter fällt Schnee, im Herbst fällt das Laub."
+    },
+    {
+      "minAge": 8,
+      "a": "Fisch",
+      "b": "schwimmen",
+      "c": "Vogel",
+      "answer": "fliegen",
+      "wrong": [
+        "Federn",
+        "singen",
+        "laufen"
+      ],
+      "explanation": "Ein Fisch schwimmt, ein Vogel fliegt."
+    },
+    {
+      "minAge": 8,
+      "a": "Tag",
+      "b": "Nacht",
+      "c": "Sommer",
+      "answer": "Winter",
+      "wrong": [
+        "Frühling",
+        "Sonne",
+        "warm"
+      ],
+      "explanation": "Tag und Nacht sind Gegenteile, Sommer und Winter auch."
+    },
+    {
+      "minAge": 8,
+      "a": "Schere",
+      "b": "schneiden",
+      "c": "Pinsel",
+      "answer": "malen",
+      "wrong": [
+        "Farbe",
+        "Papier",
+        "kleben"
+      ],
+      "explanation": "Mit der Schere schneidet man, mit dem Pinsel malt man."
+    },
+    {
+      "minAge": 8,
+      "a": "Arzt",
+      "b": "Spital",
+      "c": "Lehrerin",
+      "answer": "Schule",
+      "wrong": [
+        "Kinder",
+        "Buch",
+        "Pause"
+      ],
+      "explanation": "Ein Arzt arbeitet im Spital, eine Lehrerin in der Schule."
+    },
+    {
+      "minAge": 9,
+      "a": "gross",
+      "b": "grösser",
+      "c": "klein",
+      "answer": "kleiner",
+      "wrong": [
+        "kleinste",
+        "winzig",
+        "gross"
+      ],
+      "explanation": "Wie gross zu grösser wird klein zu kleiner."
+    },
+    {
+      "minAge": 9,
+      "a": "Buch",
+      "b": "lesen",
+      "c": "Lied",
+      "answer": "singen",
+      "wrong": [
+        "hören",
+        "Musik",
+        "schreiben"
+      ],
+      "explanation": "Ein Buch liest man, ein Lied singt man."
+    },
+    {
+      "minAge": 9,
+      "a": "Wasser",
+      "b": "Durst",
+      "c": "Essen",
+      "answer": "Hunger",
+      "wrong": [
+        "Teller",
+        "Brot",
+        "satt"
+      ],
+      "explanation": "Wasser hilft gegen Durst, Essen gegen Hunger."
+    },
+    {
+      "minAge": 9,
+      "a": "Minute",
+      "b": "Stunde",
+      "c": "Tag",
+      "answer": "Woche",
+      "wrong": [
+        "Uhr",
+        "Nacht",
+        "Morgen"
+      ],
+      "explanation": "Eine Stunde besteht aus Minuten, eine Woche aus Tagen."
+    },
+    {
+      "minAge": 9,
+      "a": "Schaf",
+      "b": "Wolle",
+      "c": "Huhn",
+      "answer": "Ei",
+      "wrong": [
+        "Korn",
+        "Küken",
+        "Stall"
+      ],
+      "explanation": "Das Schaf gibt Wolle, das Huhn legt Eier."
+    },
+    {
+      "minAge": 9,
+      "a": "Baum",
+      "b": "Wald",
+      "c": "Haus",
+      "answer": "Dorf",
+      "wrong": [
+        "Garten",
+        "Dach",
+        "Strasse"
+      ],
+      "explanation": "Viele Bäume sind ein Wald, viele Häuser ein Dorf."
+    },
+    {
+      "minAge": 9,
+      "a": "Kapitän",
+      "b": "Schiff",
+      "c": "Pilotin",
+      "answer": "Flugzeug",
+      "wrong": [
+        "Flughafen",
+        "Himmel",
+        "Koffer"
+      ],
+      "explanation": "Der Kapitän steuert ein Schiff, die Pilotin ein Flugzeug."
+    },
+    {
+      "minAge": 9,
+      "a": "laufen",
+      "b": "lief",
+      "c": "springen",
+      "answer": "sprang",
+      "wrong": [
+        "springt",
+        "gesprungen",
+        "sprung"
+      ],
+      "explanation": "Laufen wird in der Vergangenheit zu lief, springen zu sprang."
+    },
+    {
+      "minAge": 9,
+      "a": "Zahnbürste",
+      "b": "Zähne",
+      "c": "Kamm",
+      "answer": "Haare",
+      "wrong": [
+        "Seife",
+        "Spiegel",
+        "Kopf"
+      ],
+      "explanation": "Mit der Zahnbürste putzt man die Zähne, mit dem Kamm kämmt man die Haare."
+    },
+    {
+      "minAge": 9,
+      "a": "Raupe",
+      "b": "Schmetterling",
+      "c": "Kaulquappe",
+      "answer": "Frosch",
+      "wrong": [
+        "Fisch",
+        "Teich",
+        "Ei"
+      ],
+      "explanation": "Aus einer Raupe wird ein Schmetterling, aus einer Kaulquappe ein Frosch."
+    },
+    {
+      "minAge": 9,
+      "a": "Maus",
+      "b": "Mäuse",
+      "c": "Haus",
+      "answer": "Häuser",
+      "wrong": [
+        "Hause",
+        "Häuse",
+        "Hauser"
+      ],
+      "explanation": "Die Mehrzahl von Maus ist Mäuse, von Haus ist Häuser."
+    },
+    {
+      "minAge": 10,
+      "a": "Thermometer",
+      "b": "Temperatur",
+      "c": "Waage",
+      "answer": "Gewicht",
+      "wrong": [
+        "Länge",
+        "Zeit",
+        "Kilo"
+      ],
+      "explanation": "Ein Thermometer misst die Temperatur, eine Waage das Gewicht."
+    },
+    {
+      "minAge": 10,
+      "a": "Schweiz",
+      "b": "Bern",
+      "c": "Frankreich",
+      "answer": "Paris",
+      "wrong": [
+        "Lyon",
+        "Genf",
+        "Europa"
+      ],
+      "explanation": "Bern ist die Hauptstadt der Schweiz, Paris die von Frankreich."
+    },
+    {
+      "minAge": 10,
+      "a": "Wolle",
+      "b": "Pullover",
+      "c": "Holz",
+      "answer": "Tisch",
+      "wrong": [
+        "Wald",
+        "Säge",
+        "Baum"
+      ],
+      "explanation": "Aus Wolle macht man einen Pullover, aus Holz einen Tisch."
+    },
+    {
+      "minAge": 10,
+      "a": "Löwe",
+      "b": "Rudel",
+      "c": "Biene",
+      "answer": "Schwarm",
+      "wrong": [
+        "Herde",
+        "Honig",
+        "Stich"
+      ],
+      "explanation": "Löwen leben im Rudel, Bienen im Schwarm."
+    },
+    {
+      "minAge": 10,
+      "a": "Same",
+      "b": "Pflanze",
+      "c": "Ei",
+      "answer": "Vogel",
+      "wrong": [
+        "Nest",
+        "Schale",
+        "Feder"
+      ],
+      "explanation": "Aus dem Samen wächst eine Pflanze, aus dem Ei schlüpft ein Vogel."
+    },
+    {
+      "minAge": 10,
+      "a": "Liter",
+      "b": "Milch",
+      "c": "Meter",
+      "answer": "Stoff",
+      "wrong": [
+        "Zeit",
+        "Wasser",
+        "Gewicht"
+      ],
+      "explanation": "Milch misst man in Litern, Stoff in Metern."
+    },
+    {
+      "minAge": 10,
+      "a": "Autor",
+      "b": "Buch",
+      "c": "Komponistin",
+      "answer": "Musikstück",
+      "wrong": [
+        "Klavier",
+        "Konzert",
+        "Bild"
+      ],
+      "explanation": "Ein Autor schreibt ein Buch, eine Komponistin ein Musikstück."
+    },
+    {
+      "minAge": 10,
+      "a": "Gras",
+      "b": "Kuh",
+      "c": "Karotte",
+      "answer": "Hase",
+      "wrong": [
+        "Garten",
+        "Fuchs",
+        "Gemüse"
+      ],
+      "explanation": "Die Kuh frisst Gras, der Hase frisst Karotten."
+    },
+    {
+      "minAge": 10,
+      "a": "Wolke",
+      "b": "Regen",
+      "c": "Vulkan",
+      "answer": "Lava",
+      "wrong": [
+        "Berg",
+        "Feuer",
+        "Insel"
+      ],
+      "explanation": "Aus der Wolke kommt Regen, aus dem Vulkan Lava."
+    },
+    {
+      "minAge": 10,
+      "a": "gehen",
+      "b": "rennen",
+      "c": "sprechen",
+      "answer": "schreien",
+      "wrong": [
+        "flüstern",
+        "reden",
+        "hören"
+      ],
+      "explanation": "Rennen ist ein schnelles, starkes Gehen; schreien ein lautes, starkes Sprechen."
+    },
+    {
+      "minAge": 10,
+      "a": "Zehe",
+      "b": "Fuss",
+      "c": "Finger",
+      "answer": "Hand",
+      "wrong": [
+        "Arm",
+        "Nagel",
+        "Ring"
+      ],
+      "explanation": "Die Zehe gehört zum Fuss, der Finger zur Hand."
+    },
+    {
+      "minAge": 10,
+      "a": "Norden",
+      "b": "Süden",
+      "c": "Osten",
+      "answer": "Westen",
+      "wrong": [
+        "Norden",
+        "Kompass",
+        "Sonne"
+      ],
+      "explanation": "Norden liegt Süden gegenüber, Osten liegt Westen gegenüber."
+    },
+    {
+      "minAge": 11,
+      "a": "Sekunde",
+      "b": "Minute",
+      "c": "Gramm",
+      "answer": "Kilogramm",
+      "wrong": [
+        "Meter",
+        "Waage",
+        "Liter"
+      ],
+      "explanation": "Wie aus Sekunden Minuten werden, werden aus Gramm Kilogramm (nächstgrössere Einheit, mal 60 oder mal 1000)."
+    },
+    {
+      "minAge": 11,
+      "a": "Hammer",
+      "b": "Nagel",
+      "c": "Schraubenzieher",
+      "answer": "Schraube",
+      "wrong": [
+        "Werkzeug",
+        "Bohrer",
+        "Mutter"
+      ],
+      "explanation": "Mit dem Hammer schlägt man einen Nagel ein, mit dem Schraubenzieher dreht man eine Schraube."
+    },
+    {
+      "minAge": 11,
+      "a": "Wüste",
+      "b": "trocken",
+      "c": "Regenwald",
+      "answer": "feucht",
+      "wrong": [
+        "grün",
+        "heiss",
+        "Tiere"
+      ],
+      "explanation": "Die Wüste ist trocken, der Regenwald feucht."
+    },
+    {
+      "minAge": 11,
+      "a": "Dreieck",
+      "b": "drei",
+      "c": "Sechseck",
+      "answer": "sechs",
+      "wrong": [
+        "fünf",
+        "acht",
+        "Ecke"
+      ],
+      "explanation": "Ein Dreieck hat drei Ecken, ein Sechseck sechs."
+    },
+    {
+      "minAge": 11,
+      "a": "Kälte",
+      "b": "frieren",
+      "c": "Hitze",
+      "answer": "schwitzen",
+      "wrong": [
+        "brennen",
+        "Sommer",
+        "trinken"
+      ],
+      "explanation": "Bei Kälte friert man, bei Hitze schwitzt man."
+    },
+    {
+      "minAge": 11,
+      "a": "Bibliothek",
+      "b": "Bücher",
+      "c": "Museum",
+      "answer": "Ausstellungsstücke",
+      "wrong": [
+        "Eintritt",
+        "Führung",
+        "Gebäude"
+      ],
+      "explanation": "In der Bibliothek sammelt man Bücher, im Museum Ausstellungsstücke."
+    },
+    {
+      "minAge": 11,
+      "a": "Herz",
+      "b": "Blut",
+      "c": "Lunge",
+      "answer": "Luft",
+      "wrong": [
+        "Rippe",
+        "Brust",
+        "Herz"
+      ],
+      "explanation": "Das Herz pumpt Blut, die Lunge nimmt Luft auf."
+    },
+    {
+      "minAge": 11,
+      "a": "Flüssigkeit",
+      "b": "Wasser",
+      "c": "Gas",
+      "answer": "Dampf",
+      "wrong": [
+        "Eis",
+        "Feuer",
+        "Wolke"
+      ],
+      "explanation": "Wasser ist eine Flüssigkeit, Dampf ein Gas."
+    },
+    {
+      "minAge": 11,
+      "a": "Anfang",
+      "b": "Ende",
+      "c": "Ursache",
+      "answer": "Wirkung",
+      "wrong": [
+        "Grund",
+        "Zufall",
+        "Fehler"
+      ],
+      "explanation": "Anfang und Ende gehören zusammen wie Ursache und Wirkung."
+    },
+    {
+      "minAge": 11,
+      "a": "mutig",
+      "b": "Mut",
+      "c": "ehrlich",
+      "answer": "Ehrlichkeit",
+      "wrong": [
+        "Ehre",
+        "ehrlos",
+        "Lüge"
+      ],
+      "explanation": "Aus dem Adjektiv mutig wird das Nomen Mut, aus ehrlich wird Ehrlichkeit."
+    },
+    {
+      "minAge": 11,
+      "a": "Pinguin",
+      "b": "Antarktis",
+      "c": "Eisbär",
+      "answer": "Arktis",
+      "wrong": [
+        "Wald",
+        "Afrika",
+        "Eisberg"
+      ],
+      "explanation": "Pinguine leben in der Antarktis, Eisbären in der Arktis."
+    },
+    {
+      "minAge": 12,
+      "a": "Teleskop",
+      "b": "Sterne",
+      "c": "Mikroskop",
+      "answer": "Zellen",
+      "wrong": [
+        "Glas",
+        "Labor",
+        "Planeten"
+      ],
+      "explanation": "Mit dem Teleskop betrachtet man Sterne, mit dem Mikroskop Zellen."
+    },
+    {
+      "minAge": 12,
+      "a": "Wort",
+      "b": "Satz",
+      "c": "Satz",
+      "answer": "Text",
+      "wrong": [
+        "Buchstabe",
+        "Punkt",
+        "Wort"
+      ],
+      "explanation": "Wörter bilden einen Satz, Sätze bilden einen Text."
+    },
+    {
+      "minAge": 12,
+      "a": "Hunger",
+      "b": "Essen",
+      "c": "Müdigkeit",
+      "answer": "Schlaf",
+      "wrong": [
+        "Bett",
+        "Gähnen",
+        "Nacht"
+      ],
+      "explanation": "Gegen Hunger hilft Essen, gegen Müdigkeit Schlaf."
+    },
+    {
+      "minAge": 12,
+      "a": "Vergangenheit",
+      "b": "Erinnerung",
+      "c": "Zukunft",
+      "answer": "Plan",
+      "wrong": [
+        "Gestern",
+        "Zeit",
+        "Morgen"
+      ],
+      "explanation": "An die Vergangenheit hat man Erinnerungen, für die Zukunft macht man Pläne."
+    },
+    {
+      "minAge": 12,
+      "a": "Quadrat",
+      "b": "Würfel",
+      "c": "Kreis",
+      "answer": "Kugel",
+      "wrong": [
+        "Ball",
+        "Zylinder",
+        "Rad"
+      ],
+      "explanation": "Ein Würfel ist ein Quadrat im Raum, eine Kugel ein Kreis im Raum."
+    },
+    {
+      "minAge": 12,
+      "a": "Komma",
+      "b": "Pause",
+      "c": "Punkt",
+      "answer": "Ende",
+      "wrong": [
+        "Satz",
+        "Frage",
+        "Wort"
+      ],
+      "explanation": "Beim Komma macht man eine kurze Pause, beim Punkt ist der Satz zu Ende."
+    },
+    {
+      "minAge": 12,
+      "a": "Biene",
+      "b": "bestäuben",
+      "c": "Regenwurm",
+      "answer": "Boden lockern",
+      "wrong": [
+        "graben",
+        "fressen",
+        "Würmer"
+      ],
+      "explanation": "Bienen bestäuben Blüten, Regenwürmer lockern den Boden."
+    },
+    {
+      "minAge": 12,
+      "a": "Kompass",
+      "b": "Richtung",
+      "c": "Uhr",
+      "answer": "Zeit",
+      "wrong": [
+        "Zeiger",
+        "Wecker",
+        "Stunde"
+      ],
+      "explanation": "Der Kompass zeigt die Richtung, die Uhr die Zeit."
+    },
+    {
+      "minAge": 12,
+      "a": "Gesetz",
+      "b": "Parlament",
+      "c": "Urteil",
+      "answer": "Gericht",
+      "wrong": [
+        "Polizei",
+        "Strafe",
+        "Regierung"
+      ],
+      "explanation": "Gesetze macht das Parlament, Urteile fällt ein Gericht."
+    },
+    {
+      "minAge": 12,
+      "a": "selten",
+      "b": "oft",
+      "c": "wenig",
+      "answer": "viel",
+      "wrong": [
+        "mehr",
+        "nie",
+        "manchmal"
+      ],
+      "explanation": "Selten ist das Gegenteil von oft, wenig das Gegenteil von viel."
+    },
+    {
+      "minAge": 13,
+      "a": "Wurzel",
+      "b": "Baum",
+      "c": "Fundament",
+      "answer": "Haus",
+      "wrong": [
+        "Keller",
+        "Mauer",
+        "Boden"
+      ],
+      "explanation": "Die Wurzel hält den Baum, das Fundament trägt das Haus."
+    },
+    {
+      "minAge": 13,
+      "a": "Fieber",
+      "b": "Krankheit",
+      "c": "Rauch",
+      "answer": "Feuer",
+      "wrong": [
+        "Kamin",
+        "Asche",
+        "Wolke"
+      ],
+      "explanation": "Fieber ist ein Zeichen für eine Krankheit, Rauch ein Zeichen für Feuer."
+    },
+    {
+      "minAge": 13,
+      "a": "Kapitel",
+      "b": "Buch",
+      "c": "Strophe",
+      "answer": "Gedicht",
+      "wrong": [
+        "Reim",
+        "Lied",
+        "Zeile"
+      ],
+      "explanation": "Ein Buch besteht aus Kapiteln, ein Gedicht aus Strophen."
+    },
+    {
+      "minAge": 13,
+      "a": "Gletscher",
+      "b": "Eis",
+      "c": "Düne",
+      "answer": "Sand",
+      "wrong": [
+        "Wüste",
+        "Wind",
+        "Strand"
+      ],
+      "explanation": "Ein Gletscher besteht aus Eis, eine Düne aus Sand."
+    },
+    {
+      "minAge": 13,
+      "a": "Chirurgin",
+      "b": "Skalpell",
+      "c": "Maler",
+      "answer": "Pinsel",
+      "wrong": [
+        "Bild",
+        "Leinwand",
+        "Farbe"
+      ],
+      "explanation": "Die Chirurgin arbeitet mit dem Skalpell, der Maler mit dem Pinsel."
+    },
+    {
+      "minAge": 13,
+      "a": "Rätsel",
+      "b": "Lösung",
+      "c": "Frage",
+      "answer": "Antwort",
+      "wrong": [
+        "Wissen",
+        "Problem",
+        "Rätsel"
+      ],
+      "explanation": "Zu einem Rätsel gehört eine Lösung, zu einer Frage eine Antwort."
+    },
+    {
+      "minAge": 13,
+      "a": "vorsichtig",
+      "b": "leichtsinnig",
+      "c": "sparsam",
+      "answer": "verschwenderisch",
+      "wrong": [
+        "geizig",
+        "reich",
+        "teuer"
+      ],
+      "explanation": "Leichtsinnig ist das Gegenteil von vorsichtig, verschwenderisch das Gegenteil von sparsam."
+    },
+    {
+      "minAge": 14,
+      "a": "Hypothese",
+      "b": "Experiment",
+      "c": "Behauptung",
+      "answer": "Beweis",
+      "wrong": [
+        "Theorie",
+        "Irrtum",
+        "Meinung"
+      ],
+      "explanation": "Eine Hypothese prüft man mit einem Experiment, eine Behauptung mit einem Beweis."
+    },
+    {
+      "minAge": 14,
+      "a": "Demokratie",
+      "b": "Wahl",
+      "c": "Monarchie",
+      "answer": "Erbfolge",
+      "wrong": [
+        "König",
+        "Krone",
+        "Volk"
+      ],
+      "explanation": "In der Demokratie bestimmt eine Wahl, wer regiert, in der Monarchie die Erbfolge."
+    },
+    {
+      "minAge": 14,
+      "a": "Kurzsichtigkeit",
+      "b": "Brille",
+      "c": "Schwerhörigkeit",
+      "answer": "Hörgerät",
+      "wrong": [
+        "Ohr",
+        "laut",
+        "Arzt"
+      ],
+      "explanation": "Gegen Kurzsichtigkeit hilft eine Brille, gegen Schwerhörigkeit ein Hörgerät."
+    },
+    {
+      "minAge": 14,
+      "a": "Prolog",
+      "b": "Epilog",
+      "c": "Vorwort",
+      "answer": "Nachwort",
+      "wrong": [
+        "Kapitel",
+        "Titel",
+        "Inhalt"
+      ],
+      "explanation": "Prolog und Epilog stehen am Anfang und Ende, wie Vorwort und Nachwort."
+    },
+    {
+      "minAge": 14,
+      "a": "Oase",
+      "b": "Wüste",
+      "c": "Insel",
+      "answer": "Meer",
+      "wrong": [
+        "Strand",
+        "Palme",
+        "Schiff"
+      ],
+      "explanation": "Eine Oase liegt mitten in der Wüste, eine Insel mitten im Meer."
+    }
+  ],
+  "verbalOdd": [
+    {
+      "minAge": 8,
+      "items": [
+        "Apfel",
+        "Birne",
+        "Kirsche",
+        "Pflaume",
+        "Banane"
+      ],
+      "odd": "Karotte",
+      "explanation": "Die anderen sind Früchte."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Hammer",
+        "Säge",
+        "Zange",
+        "Schraubenzieher",
+        "Bohrer"
+      ],
+      "odd": "Löffel",
+      "explanation": "Die anderen sind Werkzeuge."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Rot",
+        "Blau",
+        "Gelb",
+        "Grün",
+        "Violett"
+      ],
+      "odd": "Rund",
+      "explanation": "Die anderen sind Farben."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Montag",
+        "Dienstag",
+        "Freitag",
+        "Sonntag",
+        "Mittwoch"
+      ],
+      "odd": "Januar",
+      "explanation": "Die anderen sind Wochentage."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Gitarre",
+        "Geige",
+        "Trommel",
+        "Flöte",
+        "Klavier"
+      ],
+      "odd": "Mikrofon",
+      "explanation": "Die anderen sind Musikinstrumente."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Adler",
+        "Spatz",
+        "Taube",
+        "Amsel",
+        "Eule"
+      ],
+      "odd": "Fledermaus",
+      "explanation": "Die anderen sind Vögel; die Fledermaus ist ein Säugetier."
+    },
+    {
+      "minAge": 8,
+      "items": [
+        "Hose",
+        "Jacke",
+        "Pullover",
+        "Rock",
+        "Hemd"
+      ],
+      "odd": "Koffer",
+      "explanation": "Die anderen sind Kleider."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Tisch",
+        "Stuhl",
+        "Schrank",
+        "Bett",
+        "Sofa"
+      ],
+      "odd": "Teppich",
+      "explanation": "Die anderen sind Möbel zum Sitzen, Liegen oder Versorgen; ein Teppich ist kein Möbelstück."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Delfin",
+        "Wal",
+        "Robbe",
+        "Seehund",
+        "Otter"
+      ],
+      "odd": "Hai",
+      "explanation": "Die anderen sind Säugetiere; der Hai ist ein Fisch."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Bern",
+        "Zürich",
+        "Basel",
+        "Genf",
+        "Luzern"
+      ],
+      "odd": "Schweiz",
+      "explanation": "Die anderen sind Städte; die Schweiz ist ein Land."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Meter",
+        "Zentimeter",
+        "Kilometer",
+        "Millimeter"
+      ],
+      "odd": "Kilogramm",
+      "explanation": "Die anderen messen Längen; Kilogramm misst das Gewicht."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "laufen",
+        "springen",
+        "schwimmen",
+        "klettern",
+        "tanzen"
+      ],
+      "odd": "Ball",
+      "explanation": "Die anderen sind Tätigkeiten (Verben)."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "schön",
+        "gross",
+        "schnell",
+        "leise",
+        "rund"
+      ],
+      "odd": "Haus",
+      "explanation": "Die anderen sind Adjektive (Wie-Wörter)."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Rhein",
+        "Aare",
+        "Rhone",
+        "Reuss",
+        "Inn"
+      ],
+      "odd": "Bodensee",
+      "explanation": "Die anderen sind Flüsse; der Bodensee ist ein See."
+    },
+    {
+      "minAge": 9,
+      "items": [
+        "Dreieck",
+        "Quadrat",
+        "Rechteck",
+        "Fünfeck",
+        "Sechseck"
+      ],
+      "odd": "Kreis",
+      "explanation": "Die anderen haben Ecken."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Merkur",
+        "Venus",
+        "Mars",
+        "Jupiter",
+        "Saturn"
+      ],
+      "odd": "Mond",
+      "explanation": "Die anderen sind Planeten."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Eiche",
+        "Buche",
+        "Ahorn",
+        "Linde",
+        "Birke"
+      ],
+      "odd": "Tanne",
+      "explanation": "Die anderen sind Laubbäume; die Tanne ist ein Nadelbaum."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Frosch",
+        "Kröte",
+        "Molch",
+        "Salamander"
+      ],
+      "odd": "Eidechse",
+      "explanation": "Die anderen sind Amphibien; die Eidechse ist ein Reptil."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Kupfer",
+        "Eisen",
+        "Gold",
+        "Silber",
+        "Zinn"
+      ],
+      "odd": "Holz",
+      "explanation": "Die anderen sind Metalle."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Liter",
+        "Deziliter",
+        "Milliliter",
+        "Zentiliter"
+      ],
+      "odd": "Kilometer",
+      "explanation": "Die anderen messen ein Volumen."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Arzt",
+        "Lehrerin",
+        "Bäcker",
+        "Gärtnerin",
+        "Polizist"
+      ],
+      "odd": "Patient",
+      "explanation": "Die anderen sind Berufe."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "flüstern",
+        "rufen",
+        "sagen",
+        "schreien",
+        "murmeln"
+      ],
+      "odd": "hören",
+      "explanation": "Bei den anderen spricht man selbst."
+    },
+    {
+      "minAge": 10,
+      "items": [
+        "Spinne",
+        "Skorpion",
+        "Milbe",
+        "Zecke"
+      ],
+      "odd": "Käfer",
+      "explanation": "Die anderen sind Spinnentiere mit acht Beinen; ein Käfer ist ein Insekt mit sechs."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "Geige",
+        "Cello",
+        "Harfe",
+        "Gitarre",
+        "Kontrabass"
+      ],
+      "odd": "Trompete",
+      "explanation": "Die anderen sind Saiteninstrumente."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "Europa",
+        "Asien",
+        "Afrika",
+        "Australien",
+        "Amerika"
+      ],
+      "odd": "Grönland",
+      "explanation": "Die anderen sind Kontinente; Grönland ist eine Insel."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "traurig",
+        "fröhlich",
+        "wütend",
+        "ängstlich",
+        "stolz"
+      ],
+      "odd": "müde",
+      "explanation": "Die anderen sind Gefühle; müde ist ein Zustand des Körpers."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "Sauerstoff",
+        "Stickstoff",
+        "Wasserstoff",
+        "Helium"
+      ],
+      "odd": "Wasser",
+      "explanation": "Die anderen sind Gase, die aus einem einzigen Element bestehen."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "Gedicht",
+        "Roman",
+        "Märchen",
+        "Fabel",
+        "Krimi"
+      ],
+      "odd": "Zeitung",
+      "explanation": "Die anderen sind Literatur: erfundene Texte."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "zwei",
+        "drei",
+        "fünf",
+        "sieben",
+        "elf"
+      ],
+      "odd": "neun",
+      "explanation": "Die anderen sind Primzahlen; neun ist drei mal drei."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "vier",
+        "sechzehn",
+        "neun",
+        "fünfundzwanzig",
+        "sechsunddreissig"
+      ],
+      "odd": "zwölf",
+      "explanation": "Die anderen sind Quadratzahlen."
+    },
+    {
+      "minAge": 11,
+      "items": [
+        "Kilometer pro Stunde",
+        "Meter pro Sekunde",
+        "Knoten"
+      ],
+      "odd": "Stunde",
+      "explanation": "Die anderen messen eine Geschwindigkeit."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "schnell",
+        "rasch",
+        "flink",
+        "zügig",
+        "fix"
+      ],
+      "odd": "langsam",
+      "explanation": "Die anderen bedeuten fast dasselbe."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "Biene",
+        "Ameise",
+        "Fliege",
+        "Libelle",
+        "Marienkäfer"
+      ],
+      "odd": "Spinne",
+      "explanation": "Die anderen sind Insekten mit sechs Beinen."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "Wal",
+        "Fledermaus",
+        "Mensch",
+        "Pferd",
+        "Elefant"
+      ],
+      "odd": "Pinguin",
+      "explanation": "Die anderen sind Säugetiere."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "Nomen",
+        "Verb",
+        "Adjektiv",
+        "Pronomen",
+        "Artikel"
+      ],
+      "odd": "Komma",
+      "explanation": "Die anderen sind Wortarten; das Komma ist ein Satzzeichen."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "Kreis",
+        "Kugel",
+        "Zylinder",
+        "Kegel"
+      ],
+      "odd": "Würfel",
+      "explanation": "Die anderen haben eine gebogene Fläche."
+    },
+    {
+      "minAge": 12,
+      "items": [
+        "Mut",
+        "Freude",
+        "Angst",
+        "Hoffnung",
+        "Neid"
+      ],
+      "odd": "Stein",
+      "explanation": "Die anderen sind Dinge, die man nicht anfassen kann."
+    },
+    {
+      "minAge": 13,
+      "items": [
+        "Gletscher",
+        "Eisberg",
+        "Hagel",
+        "Schnee",
+        "Reif"
+      ],
+      "odd": "Nebel",
+      "explanation": "Die anderen sind gefrorenes Wasser; Nebel sind feine Wassertröpfchen."
+    },
+    {
+      "minAge": 13,
+      "items": [
+        "Thermometer",
+        "Barometer",
+        "Tachometer",
+        "Höhenmesser"
+      ],
+      "odd": "Telefon",
+      "explanation": "Die anderen sind Messgeräte."
+    },
+    {
+      "minAge": 13,
+      "items": [
+        "achtzehn",
+        "sechsunddreissig",
+        "vierundfünfzig",
+        "zweiundsiebzig"
+      ],
+      "odd": "fünfzig",
+      "explanation": "Die anderen sind Vielfache von achtzehn."
+    },
+    {
+      "minAge": 13,
+      "items": [
+        "Hauptstadt",
+        "Regierung",
+        "Parlament",
+        "Verfassung",
+        "Gemeinde"
+      ],
+      "odd": "Gebirge",
+      "explanation": "Die anderen haben mit Politik und Staat zu tun."
+    },
+    {
+      "minAge": 14,
+      "items": [
+        "Photosynthese",
+        "Atmung",
+        "Verdauung",
+        "Wachstum"
+      ],
+      "odd": "Verdunstung",
+      "explanation": "Die anderen geschehen in Lebewesen."
+    },
+    {
+      "minAge": 14,
+      "items": [
+        "Satire",
+        "Ironie",
+        "Parodie",
+        "Karikatur"
+      ],
+      "odd": "Bericht",
+      "explanation": "Die anderen machen sich auf witzige Weise über etwas lustig."
+    },
+    {
+      "minAge": 14,
+      "items": [
+        "Dürre",
+        "Überschwemmung",
+        "Lawine",
+        "Erdbeben",
+        "Orkan"
+      ],
+      "odd": "Gewitterwolke",
+      "explanation": "Die anderen sind Naturkatastrophen."
+    }
   ]
 }

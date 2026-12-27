@@ -41,7 +41,12 @@ REQUIRED_PHRASES = {
     "logic": [
         "logic.pattern", "logic.patternGap", "logic.oddOneOut", "logic.oddOneOut.explain",
         "logic.numbers", "logic.numbersGap", "logic.matrix", "logic.analogy",
-        "logic.symbolMath", "logic.numberGrid",
+        "logic.symbolMath", "logic.numberGrid", "logic.rotation", "logic.rotationMirror", "logic.balance",
+        "logic.code", "logic.verbalAnalogy", "logic.verbalOdd", "logic.oddOneOut.inner", "logic.oddOneOut.corners",
+        "logic.oddOneOut.mirror", "logic.answer.yes", "logic.answer.no", "logic.answer.unknown",
+        *[f"logic.order.{dim}.{k}" for dim in ("tall", "fast", "old", "heavy") for k in ("more", "less", "most", "least", "middle")],
+        *[f"logic.syllogism.{k}" for k in ("allAre", "noneAre", "someAre", "isA", "has", "hasNot", "allAreY", "allYHave",
+                                           "noYHas", "someYHave", "askHas", "askIsA", "why.yes", "why.no", "why.unknown")],
     ],
 }
 
@@ -241,6 +246,35 @@ def validate_logic(path, data, report):
             if item in owner:
                 report.error(where, f"{item} is also in group {owner[item]!r}")
             owner[item] = g.get("id")
+    people = data.get("people") or []
+    if len(people) < 5 or len(set(people)) != len(people):
+        report.error(path, "'people' needs at least 5 different names (ordering puzzles use up to 5)")
+    nonsense = data.get("nonsense") or {}
+    for key in ("nouns", "properties", "names"):
+        if len(nonsense.get(key) or []) < 2:
+            report.error(path, f"'nonsense.{key}' needs at least 2 words")
+    codes = data.get("codeWords") or []
+    if len(codes) < 4 or any(not (isinstance(w, str) and w.isascii() and w.isalpha() and w.isupper()) for w in codes):
+        report.error(path, "'codeWords' needs at least 4 words in capitals A-Z")
+    for i, a in enumerate(data.get("verbalAnalogies") or []):
+        where = f"{path} verbalAnalogies[{i}]"
+        for key in ("a", "b", "c", "answer"):
+            if not nonempty_str(a.get(key)):
+                report.error(where, f"missing '{key}'")
+        wrong = a.get("wrong")
+        if not isinstance(wrong, list) or len(wrong) < 3 or a.get("answer") in (wrong or []):
+            report.error(where, "'wrong' needs 3 options other than the answer")
+        if not isinstance(a.get("minAge"), int) or not MIN_AGE <= a["minAge"] <= MAX_AGE:
+            report.error(where, "minAge must be a whole age 4-14")
+    for i, o in enumerate(data.get("verbalOdd") or []):
+        where = f"{path} verbalOdd[{i}]"
+        items = o.get("items")
+        if not isinstance(items, list) or len(items) < 3 or o.get("odd") in (items or []) or not nonempty_str(o.get("odd")):
+            report.error(where, "needs 3+ 'items' and a different 'odd'")
+        if not nonempty_str(o.get("explanation")):
+            report.error(where, "missing 'explanation'")
+        if not isinstance(o.get("minAge"), int) or not MIN_AGE <= o["minAge"] <= MAX_AGE:
+            report.error(where, "minAge must be a whole age 4-14")
     for i, a in enumerate(data.get("analogies") or []):
         where = f"{path} analogies[{i}]"
         for key in ("a", "b", "c", "answer", "explanation"):

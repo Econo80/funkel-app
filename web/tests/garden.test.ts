@@ -365,6 +365,16 @@ describe("everything on the farm does something", () => {
 });
 
 describe("seasons and care", () => {
+  it("never orders what the farm can't make this season (no wood from resting trees in winter)", () => {
+    // Winter 2026: 23–29 November. Trees, the beehive and fields don't work then.
+    let p = place(place(place(rich(), 0, "tree"), 1, "beehive"), 2, "appletree");
+    p = place(place(p, 3, "coop"), 4, "chick", 2);
+    const winterDay = new Date(2026, 10, 25, 10), springDay = new Date(2026, 11, 2, 10);
+    expect(producibleGoods(p.garden, springDay)).toEqual(expect.arrayContaining(["wood", "honey", "apple", "egg"]));
+    expect(producibleGoods(p.garden, winterDay)).toEqual(["egg"]);
+    for (const o of withTodaysOrders(p, winterDay).farmOrders!.orders) expect(Object.keys(o.wants)).toEqual(["egg"]);
+  });
+
   // The first farm year: spring from 2 November 2026, then a week each of summer, autumn and winter.
   const nov = (d: number) => new Date(2026, 10, d, 10);
   const at = (p: Profile, cell: number, id: string, d: number) => placeInGarden(p, cell, id, nov(d), seededRng(cell));

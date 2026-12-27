@@ -4537,6 +4537,18 @@
         }
       }
     },
+    "skill.balance": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waagen"
+          }
+        }
+      }
+    },
     "skill.body": {
       "comment": "Skill name. (Weekly overview: kind of question.)",
       "extractionState": "manual",
@@ -4549,6 +4561,18 @@
         }
       }
     },
+    "skill.code": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geheimschrift"
+          }
+        }
+      }
+    },
     "skill.counting": {
       "comment": "Skill name. (Weekly overview: kind of question.)",
       "extractionState": "manual",
@@ -4557,6 +4581,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zählen"
+          }
+        }
+      }
+    },
+    "skill.deduction": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logisch schliessen"
           }
         }
       }
@@ -4777,6 +4813,18 @@
         }
       }
     },
+    "skill.rotation": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figuren drehen"
+          }
+        }
+      }
+    },
     "skill.science": {
       "comment": "Skill name. (Weekly overview: kind of question.)",
       "extractionState": "manual",
@@ -4869,6 +4917,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gleiche Bedeutung"
+          }
+        }
+      }
+    },
+    "skill.verbal": {
+      "comment": "UI text (iOS and web).",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter vergleichen"
           }
         }
       }

@@ -670,12 +670,18 @@ export interface FarmOrder {
   done?: boolean;
 }
 
-/** Goods this farm can make: from what's on it, grown or not, and what its buildings make from those. */
-export function producibleGoods(garden: Garden): Produce[] {
+/**
+ * Goods this farm can make this season: from what's on it (grown or still
+ * growing, but not withered or resting for the winter), and what its buildings
+ * make from those. So winter orders never ask for wood, apples, honey or crops.
+ */
+export function producibleGoods(garden: Garden, now?: Date): Produce[] {
   const kinds = new Set<Produce>();
   const recipes: Recipe[] = [];
+  const winter = now !== undefined && seasonOn(now).season === "winter";
   for (const plot of garden) {
     const item = plot && gardenItem(plot.itemId);
+    if (!item || (now && isWithered(plot, now)) || (winter && restsInWinter(item))) continue;
     const kind = item?.produce ?? item?.harvest;
     if (kind) kinds.add(kind);
     if (item?.recipe) recipes.push(item.recipe);
@@ -696,7 +702,7 @@ const hash = (s: string) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.char
  */
 export function withTodaysOrders(p: Profile, now: Date): Profile {
   const today = dayKey(now);
-  const kinds = producibleGoods(p.garden);
+  const kinds = producibleGoods(p.garden, now);
   const current = p.farmOrders;
   if (current?.day === today && (current.orders.length > 0 || kinds.length === 0)) return p;
   const rng = seededRng(hash(`${p.id}:${today}`));
