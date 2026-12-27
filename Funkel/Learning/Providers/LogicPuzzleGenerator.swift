@@ -293,11 +293,16 @@ struct LogicPuzzleGenerator: QuestionProvider {
         let right = Figures.encode(correct)
         // Prefer wrong answers that differ in one feature, then two, so they stay plausible.
         let candidates = combos.shuffled(using: &rng).filter { Figures.encode($0) != right }
-        let ranked = candidates.enumerated()
-            .map { pair in
-                (offset: pair.offset, figure: pair.element, differ: usable.filter { pair.element[$0.key] != correct[$0.key] }.count)
-            }
-            .sorted { $0.differ != $1.differ ? $0.differ < $1.differ : $0.offset < $1.offset }
+        var ranked: [(offset: Int, figure: Fig, differ: Int)] = []
+        for (offset, figure) in candidates.enumerated() {
+            var differ = 0
+            for axis in usable where figure[axis.key] != correct[axis.key] { differ += 1 }
+            ranked.append((offset: offset, figure: figure, differ: differ))
+        }
+        ranked.sort { lhs, rhs in
+            if lhs.differ != rhs.differ { return lhs.differ < rhs.differ }
+            return lhs.offset < rhs.offset
+        }
         return ranked.prefix(max(0, count - 1)).map { $0.figure }
     }
 
