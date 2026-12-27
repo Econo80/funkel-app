@@ -181,41 +181,166 @@ const HORSE_HEAD =
 const HORSE_MANE =
   "M50 18 C62 24 76 42 86 58 C90 64 94 70 98 76 C93 78 89 75 86 72 C84 76 80 74 78 69 C75 71 72 68 71 63 " +
   "C68 64 65 60 65 55 C62 55 60 50 60 46 C58 44 57 40 57 35 C55 29 53 23 50 18 Z";
-// The unicorn's mane: a narrow band on the crest; the coloured locks hang from under it.
-const UNICORN_CREST = "M49 17 C62 23 76 41 86 57 C90 63 94 69 98 75 C94 77 90 74 87 70 C79 57 69 43 59 33 C55 28 52 23 49 17 Z";
 const HORSE_TAIL =
   "M166 80 C176 76 184 84 185 96 C186 110 184 124 186 138 C188 150 192 158 190 167 C186 164 183 166 180 171 " +
   "C178 165 174 165 170 161 C172 150 172 138 172 126 C172 110 168 96 163 87 Z";
-/** A tapered lock of hair from (x0, y0) to its tip (x1, y1), bent sideways by `bend`, `w` wide at the root. */
-function strand(x0: number, y0: number, x1: number, y1: number, bend: number, w: number) {
-  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, L = Math.hypot(x1 - x0, y1 - y0);
-  const nx = -(y1 - y0) / L, ny = (x1 - x0) / L, r = (v: number) => v.toFixed(1);
-  return `M${r(x0 - nx * w / 2)} ${r(y0 - ny * w / 2)} Q${r(mx + nx * (bend - w * 0.4))} ${r(my + ny * (bend - w * 0.4))} ${r(x1)} ${r(y1)} ` +
-    `Q${r(mx + nx * (bend + w * 0.4))} ${r(my + ny * (bend + w * 0.4))} ${r(x0 + nx * w / 2)} ${r(y0 + ny * w / 2)} Z`;
-}
-/** Mane locks rooted along the horse's crest (poll at t = 0, withers at t = 1). */
-function maneStrands(n: number, len: number) {
-  return Array.from({ length: n }, (_, i) => {
-    const t = (i + 0.5) / n, x0 = 51 + 45 * t, y0 = 20 + 55 * t;
-    const l = len * (0.85 + 0.25 * Math.abs(Math.sin(i * 2.7)));
-    return strand(x0 - 1, y0 + 2, x0 + 6, y0 + l, -5, 11);
+// Smooth tapered shapes (hair locks, antler tines) along a line through given points.
+type P = [number, number];
+const f1 = (v: number) => v.toFixed(1);
+/** Catmull-Rom segments through the points, as cubic Bézier [start, c1, c2, end]. */
+function crSegs(p: P[]): [P, P, P, P][] {
+  return p.slice(0, -1).map((b, i) => {
+    const a = p[i - 1] ?? b, c = p[i + 1], d = p[i + 2] ?? c;
+    return [b, [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6], c];
   });
 }
+function crPath(p: P[]) {
+  return `M${f1(p[0][0])} ${f1(p[0][1])}` + crSegs(p).map(([, b, c, d]) => ` C${f1(b[0])} ${f1(b[1])} ${f1(c[0])} ${f1(c[1])} ${f1(d[0])} ${f1(d[1])}`).join("");
+}
+function crSample(p: P[], n = 6): P[] {
+  const out: P[] = [p[0]];
+  for (const [a, b, c, d] of crSegs(p)) {
+    for (let j = 1; j <= n; j++) {
+      const t = j / n, u = 1 - t, k0 = u * u * u, k1 = 3 * u * u * t, k2 = 3 * u * t * t, k3 = t * t * t;
+      out.push([k0 * a[0] + k1 * b[0] + k2 * c[0] + k3 * d[0], k0 * a[1] + k1 * b[1] + k2 * c[1] + k3 * d[1]]);
+    }
+  }
+  return out;
+}
+/**
+ * A tapered tube along a smooth line through `pts`: `w0` wide at the start, `w1` at the end,
+ * `swell` fuller in the middle. `d` is the outline; `line(k)` a line along it at k (−1 … 1) across.
+ */
+function tube(pts: P[], w0: number, w1: number, swell = 0) {
+  const c = crSample(pts, 5), n = c.length;
+  const side = (k: number, upto = 1) => {
+    const out: P[] = [];
+    const m = Math.max(2, Math.round((n - 1) * upto) + 1);
+    for (let i = 0; i < m; i++) {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      const t = i / (n - 1), w = (w0 + (w1 - w0) * t + swell * Math.sin(Math.PI * t)) / 2;
+      out.push([c[i][0] - (dy / len) * w * k, c[i][1] + (dx / len) * w * k]);
+    }
+    return out;
+  };
+  const L = side(1), R = side(-1);
+  const e = c[n - 1], e0 = c[n - 2], el = Math.hypot(e[0] - e0[0], e[1] - e0[1]) || 1;
+  const tip: P = [e[0] + ((e[0] - e0[0]) / el) * w1 * 0.9, e[1] + ((e[1] - e0[1]) / el) * w1 * 0.9];
+  const s = c[0], s1 = c[1], sl = Math.hypot(s1[0] - s[0], s1[1] - s[1]) || 1;
+  const base: P = [s[0] - ((s1[0] - s[0]) / sl) * w0 * 0.6, s[1] - ((s1[1] - s[1]) / sl) * w0 * 0.6];
+  const rev = R.slice().reverse();
+  const d = crPath(L) + ` Q${f1(tip[0])} ${f1(tip[1])} ${f1(rev[0][0])} ${f1(rev[0][1])}` + crPath(rev).replace(/^M[^C]*/, " ") +
+    ` Q${f1(base[0])} ${f1(base[1])} ${f1(L[0][0])} ${f1(L[0][1])} Z`;
+  // which side (k = +1 or −1) faces the light from the top left
+  const m = Math.floor(n / 2), ma = c[Math.max(0, m - 1)], mb = c[Math.min(n - 1, m + 1)];
+  const lit = -(mb[1] - ma[1]) * -0.7 + (mb[0] - ma[0]) * -0.7 > 0 ? 1 : -1;
+  return { d, lit, line: (k: number, upto = 0.92) => crPath(side(k, upto)) };
+}
+
+// ---------------------------------------------------------------------------
+// The unicorn's own parts: a pearly flowing mane, forelock and tail, and a spiral horn.
+
+const UNI_HAIR = ["#FFFFFF", "#F3EAF9", "#FCF1F5", "#F8F4FC", "#EEE4F7", "#FFF8FA"];
+const UNI_SHADE = "#7A6496";
+/** Locks of the unicorn's mane on the far side, showing above the crest (poll at t = 0, withers at t = 1). */
+const UNI_MANE_BACK = Array.from({ length: 8 }, (_, i) => {
+  const t = (i + 0.3) / 8, x = 52 + 46 * t, y = 21 + 55 * t;
+  return tube([[x - 3, y + 4], [x + 5, y + 1], [x + 11, y + 4], [x + 15, y + 11], [x + 18 + t * 3, y + 18]], 12, 1, 2.5);
+});
+/** Locks of the mane hanging over the near side of the neck, in long, soft waves. */
+const UNI_MANE_FRONT = Array.from({ length: 11 }, (_, i) => {
+  const t = (i + 0.3) / 11, x = 51 + 46 * t, y = 21 + 55 * t;
+  const l = 27 + 7 * Math.sin(1.3 + i * 2.3) + 9 * t, s = i % 2 ? 1 : -1;
+  return tube([[x - 1, y + 1], [x + 0.5 + 1.3 * s, y + l * 0.3], [x + 1.5 - 1.3 * s, y + l * 0.6], [x + 4, y + l * 0.85], [x + 7 + 3 * t, y + l]], 12.5, 0.8, 2);
+});
+/** The forelock, falling forward past the horn. */
+const UNI_FORELOCK = [
+  tube([[54, 18], [48, 16.5], [43, 19], [39, 23.5], [35.5, 26.5]], 6.5, 0.7, 1.5),
+  tube([[55, 21], [50, 21], [46, 24.5], [42.5, 28], [39, 30]], 7, 0.7, 1.5),
+  tube([[55, 24], [51.5, 26], [49, 29.5], [46.5, 31]], 5.5, 0.7, 1),
+];
+/** Tail locks from the dock, flowing down in soft waves. */
+const UNI_TAIL = [
+  tube([[171, 82], [182, 90], [187, 110], [186, 132], [191, 150], [191, 166]], 11, 1, 3),
+  tube([[168, 84], [176, 94], [179, 114], [176, 136], [180, 156], [177, 172]], 12, 1, 3),
+  tube([[173, 82], [182, 94], [184, 116], [183, 138], [187, 158], [185, 174]], 9, 0.8, 2),
+  tube([[167, 88], [172, 106], [170, 126], [172, 146], [168, 164]], 10, 0.8, 2),
+  tube([[170, 86], [178, 100], [178, 122], [182, 144], [182, 168]], 8, 0.7, 2),
+];
+const UNI_TAIL_BACK = tube([[170, 82], [182, 88], [187, 108], [186, 134], [192, 156], [188, 170]], 15, 4, 8);
+/** Hair strands on a lock: [across (−1 … 1), length, colour, width, opacity]. */
+const UNI_STRANDS: [number, number, string, number, number][] = [
+  [-0.62, 0.72, "#fff", 0.6, 0.9], [-0.32, 0.9, "#fff", 0.45, 0.8], [-0.05, 0.62, "#CDBDE4", 0.4, 0.7],
+  [0.22, 0.84, "#fff", 0.35, 0.55], [0.48, 0.78, "#A890CC", 0.45, 0.45], [0.72, 0.6, "#A890CC", 0.35, 0.4],
+];
+
+/** Locks of hair, each lit across its width and fine strands along it (the gradients are `${k}-hairlit` and `${k}-hairsh`). */
+function Locks({ k, locks, colors, shade = 0.16, strands = UNI_STRANDS, shadeColor = UNI_SHADE }: { k: string; locks: ReturnType<typeof tube>[]; colors: string[]; shade?: number; strands?: typeof UNI_STRANDS; shadeColor?: string }) {
+  return (
+    <g>
+      {locks.map((l, i) => (
+        <g key={`${k}${i}`}>
+          <path d={l.d} fill={shadeColor} opacity={shade} transform="translate(1.4 1.6)" filter="url(#l3-blur1)" />
+          <path d={l.d} fill={colors[i % colors.length]} />
+          <path d={l.d} fill={`url(#${k}-hairlit)`} />
+          <path d={l.d} fill={`url(#${k}-hairsh)`} />
+          <g fill="none" stroke-linecap="round">
+            {strands.map(([a, len, c, w, o], j) => (
+              <path key={j} d={l.line(-a * l.lit, len * (0.82 + 0.06 * ((i * 7 + j * 3) % 4)))} stroke={c} stroke-width={w} opacity={o} />
+            ))}
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** The spiral horn, drawn upright (base at 0 0, tip at 0 −L) and turned into place. */
+function UnicornHorn({ k }: { k: string }) {
+  const L = 28.5, w0 = 3.9;
+  const hw = (y: number) => w0 * Math.pow(Math.max(0, 1 + y / L), 0.85);
+  const horn = `M${-w0} 0 C${-w0 * 0.9} -9 -1.6 -19 -0.25 ${-L + 0.4} Q0 ${-L - 0.4} 0.25 ${-L + 0.4} C1.6 -19 ${w0 * 0.9} -9 ${w0} 0 Q0 1.6 ${-w0} 0 Z`;
+  const turns = Array.from({ length: 8 }, (_, i) => -1.5 - i * 3.6);
+  return (
+    <g transform="translate(43.6 24.6) rotate(-36)">
+      <defs>
+        <clipPath id={`${k}-hornc`}><path d={horn} /></clipPath>
+        <linearGradient id={`${k}-horn`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#C38A1E" /><stop offset="0.28" stop-color="#FFF6D4" /><stop offset="0.5" stop-color="#F6CF5A" />
+          <stop offset="0.8" stop-color="#D3A033" /><stop offset="1" stop-color="#9A6C18" />
+        </linearGradient>
+      </defs>
+      <path d={horn} fill="#000" opacity={0.2} transform="translate(1.4 0.6)" filter="url(#l3-blur1)" />
+      <path d={horn} fill={`url(#${k}-horn)`} />
+      <g clip-path={`url(#${k}-hornc)`} fill="none" stroke-linecap="round">
+        {turns.map((y) => (
+          <g key={y}>
+            <path d={`M${-hw(y) - 1} ${y + 1.2} Q0 ${y - 0.2} ${hw(y - 2.6) + 1} ${y - 3.4}`} stroke="#A26F12" stroke-width={1.2} opacity={0.42} filter="url(#l3-blur1)" />
+            <path d={`M${-hw(y) - 1} ${y + 2.3} Q0 ${y + 0.9} ${hw(y - 2.6) + 1} ${y - 2.3}`} stroke="#FFFBEA" stroke-width={0.9} opacity={0.95} />
+          </g>
+        ))}
+        <path d={`M${-w0 * 0.45} -1 C${-w0 * 0.35} -10 -0.6 -19 -0.1 ${-L + 2}`} stroke="#fff" stroke-width={1} opacity={0.75} filter="url(#l3-blur1)" />
+        <path d={`M${w0 * 0.95} 0 C${w0 * 0.8} -9 1.4 -19 0.2 ${-L + 1}`} stroke="#8A5E10" stroke-width={1.4} opacity={0.35} filter="url(#l3-blur1)" />
+      </g>
+      <ellipse cx="0" cy="0.3" rx={w0 + 0.8} ry="1.6" fill="#E9D9C9" />
+    </g>
+  );
+}
+
 function Horse({ unicorn = false }: { unicorn?: boolean }) {
   const k = unicorn ? "unicorn" : "horse";
-  const coat = unicorn ? "#F8F5F1" : "#8E4F26";
-  const farCoat = unicorn ? "#D9D2CB" : "#6A3819";
-  const points = unicorn ? "#F1ECE6" : "#251B16";
-  const farPoints = unicorn ? "#CDC4BB" : "#17110D";
-  const hoofNear = unicorn ? "#D4B16A" : "#2E2621", hoofFar = unicorn ? "#A88A4C" : "#221C18";
-  const hair = unicorn ? `url(#${k}-mane)` : "#1E1612";
+  const coat = unicorn ? "#FBF8F6" : "#8E4F26";
+  const farCoat = unicorn ? "#DCD4DD" : "#6A3819";
+  const points = unicorn ? "#F4EFEE" : "#251B16";
+  const farPoints = unicorn ? "#D2C9D3" : "#17110D";
+  const hoofNear = unicorn ? "#D9B872" : "#2E2621", hoofFar = unicorn ? "#A88A4C" : "#221C18";
+  const hair = "#1E1612";
   const nf = 54, ff = 70, nh = 156, fh = 140;
-  const rainbow = ["#F6A6C6", "#FFC79E", "#FBE38E", "#A6E3BF", "#A3D0F2", "#C6AEEE"];
-  // the horn's spiral grooves
-  const grooves = [0.18, 0.36, 0.54, 0.72].map((t) => {
-    const px = 43 - 15 * t, py = 24 - 23 * t, w = 4.4 * (1 - t);
-    return `M${px - 0.836 * w - 0.8} ${py + 0.545 * w - 1.2} L${px + 0.836 * w + 0.8} ${py - 0.545 * w + 1.2}`;
-  });
+  // the unicorn's pearly sheen over the white coat: a warm pink light, a cool lilac shade
+  const sheen = (d: string, o = 1) => unicorn && (
+    <path d={d} fill={`url(#${k}-pearl)`} opacity={o} />
+  );
   return (
     <Svg3>
       <defs>
@@ -229,14 +354,23 @@ function Horse({ unicorn = false }: { unicorn?: boolean }) {
         <LegGrad id={`${k}-legf`} top={farCoat} bottom={farPoints} />
         {unicorn && (
           <>
-            <linearGradient id={`${k}-mane`} gradientUnits="userSpaceOnUse" x1="50" y1="18" x2="98" y2="76">
-              {rainbow.map((c, i) => <stop key={c} offset={i / 5} stop-color={c} />)}
+            <radialGradient id={`${k}-pearl`} cx="0.3" cy="0.2" r="0.95">
+              <stop offset="0" stop-color="#FFF4F8" stop-opacity="0.7" />
+              <stop offset="0.3" stop-color="#FCEFF6" stop-opacity="0.25" />
+              <stop offset="0.6" stop-color="#E4DDF4" stop-opacity="0.2" />
+              <stop offset="1" stop-color="#A99BD0" stop-opacity="0.45" />
+            </radialGradient>
+            {/* a lock of hair: lit on its left, lilac in the shade; pinker toward the tip */}
+            <linearGradient id={`${k}-hairlit`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0.6" />
+              <stop offset="0.35" stop-color="#fff" stop-opacity="0" />
+              <stop offset="0.7" stop-color="#7A6496" stop-opacity="0.1" />
+              <stop offset="1" stop-color="#7A6496" stop-opacity="0.38" />
             </linearGradient>
-            <linearGradient id={`${k}-tail`} gradientUnits="userSpaceOnUse" x1="0" y1="78" x2="0" y2="164">
-              {rainbow.map((c, i) => <stop key={c} offset={i / 5} stop-color={c} />)}
-            </linearGradient>
-            <linearGradient id={`${k}-horn`} x1="1" y1="1" x2="0" y2="0">
-              <stop offset="0" stop-color="#B9861E" /><stop offset="0.45" stop-color="#F0C95A" /><stop offset="0.8" stop-color="#FFF1BE" /><stop offset="1" stop-color="#E8BE4A" />
+            <linearGradient id={`${k}-hairsh`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7A6496" stop-opacity="0.16" />
+              <stop offset="0.3" stop-color="#7A6496" stop-opacity="0" />
+              <stop offset="1" stop-color="#F2B9D4" stop-opacity="0.3" />
             </linearGradient>
           </>
         )}
@@ -251,80 +385,93 @@ function Horse({ unicorn = false }: { unicorn?: boolean }) {
       {/* near legs */}
       <Lit d={frontLeg(nf, 106, 9)} fill={`url(#${k}-legn)`} lit="l3-litx" />
       <Lit d={hindLeg(nh, 108, 9)} fill={`url(#${k}-legn)`} lit="l3-litx" />
+      {sheen(frontLeg(nf, 106, 9), 0.6)}{sheen(hindLeg(nh, 108, 9), 0.6)}
       <Lit d={hoof(nf, 9)} fill={hoofNear} /><Lit d={hoof(nh, 9)} fill={hoofNear} />
       <path d={`M${nf - 2} 173 L${nf + 8} 173 M${nh - 2} 173 L${nh + 8} 173`} stroke="#fff" stroke-width={0.9} opacity={unicorn ? 0.5 : 0.18} />
       {/* body */}
       <g filter={unicorn ? undefined : "url(#l3-grain)"}>
         <path d={HORSE_BODY} fill={coat} />
-        <path d={HORSE_BODY} fill="url(#l3-lit)" opacity={unicorn ? 0.7 : 1} />
-        <path d={HORSE_BODY} fill="url(#l3-ao)" />
+        <path d={HORSE_BODY} fill="url(#l3-lit)" opacity={unicorn ? 0.55 : 1} />
+        {sheen(HORSE_BODY)}
+        <path d={HORSE_BODY} fill="url(#l3-ao)" opacity={unicorn ? 0.7 : 1} />
         <g clip-path={`url(#${k}-body)`} filter="url(#l3-soft)" fill="none" stroke-linecap="round">
-          <path d="M94 80 C92 96 88 110 80 124" stroke="#000" stroke-width={5} opacity={unicorn ? 0.06 : 0.16} />
-          <path d="M142 78 C134 94 136 112 146 128" stroke="#000" stroke-width={5} opacity={unicorn ? 0.06 : 0.14} />
+          <path d="M94 80 C92 96 88 110 80 124" stroke={unicorn ? "#5A4A80" : "#000"} stroke-width={5} opacity={unicorn ? 0.08 : 0.16} />
+          <path d="M142 78 C134 94 136 112 146 128" stroke={unicorn ? "#5A4A80" : "#000"} stroke-width={5} opacity={unicorn ? 0.08 : 0.14} />
           <path d="M66 74 C100 80 128 78 162 70" stroke="#fff" stroke-width={4} opacity={0.4} />
           <path d="M150 74 C166 78 172 92 168 110" stroke="#fff" stroke-width={4} opacity={0.3} />
         </g>
       </g>
       {/* tail */}
-      <path d={HORSE_TAIL} fill="#000" opacity={0.2} transform="translate(-2 2)" filter="url(#l3-soft)" clip-path={`url(#${k}-body)`} />
-      <Lit d={HORSE_TAIL} fill={unicorn ? `url(#${k}-tail)` : "#1E1612"} />
-      {unicorn && [[170, 86, 176, 164, 5, "#C6AEEE"], [172, 84, 186, 160, 4, "#A3D0F2"], [168, 90, 172, 156, 3, "#F6A6C6"], [174, 84, 184, 140, 5, "#FBE38E"]].map(([x0, y0, x1, y1, bend, c]) => (
-        <Lit key={c} d={strand(x0 as number, y0 as number, x1 as number, y1 as number, bend as number, 9)} fill={c as string} opacity={0.75} />
-      ))}
-      <g clip-path={`url(#${k}-tailc)`} filter="url(#l3-soft)" fill="none" stroke="#000" opacity={unicorn ? 0.12 : 0.35} stroke-width={2.5}>
-        <path d="M173 92 C177 110 177 134 181 166" /><path d="M168 100 C171 120 171 140 174 162" />
-      </g>
-      <g fill="none" stroke-linecap="round" stroke={unicorn ? "#fff" : "#7A6352"} opacity={unicorn ? 0.6 : 0.4} stroke-width={0.8}>
-        <path d="M171 86 C176 100 176 124 178 150" /><path d="M175 84 C181 98 182 120 185 144" /><path d="M169 94 C172 112 173 134 175 156" />
-      </g>
+      {unicorn ? (
+        <g>
+          <path d={UNI_TAIL_BACK.d} fill={UNI_SHADE} opacity={0.25} transform="translate(-2 2)" filter="url(#l3-soft)" clip-path={`url(#${k}-body)`} />
+          <Lit d={UNI_TAIL_BACK.d} fill="#D9CCEA" />
+          <Locks k={k} locks={UNI_TAIL} colors={UNI_HAIR} />
+        </g>
+      ) : (
+        <g>
+          <path d={HORSE_TAIL} fill="#000" opacity={0.2} transform="translate(-2 2)" filter="url(#l3-soft)" clip-path={`url(#${k}-body)`} />
+          <Lit d={HORSE_TAIL} fill="#1E1612" />
+          <g clip-path={`url(#${k}-tailc)`} filter="url(#l3-soft)" fill="none" stroke="#000" opacity={0.35} stroke-width={2.5}>
+            <path d="M173 92 C177 110 177 134 181 166" /><path d="M168 100 C171 120 171 140 174 162" />
+          </g>
+          <g fill="none" stroke-linecap="round" stroke="#7A6352" opacity={0.4} stroke-width={0.8}>
+            <path d="M171 86 C176 100 176 124 178 150" /><path d="M175 84 C181 98 182 120 185 144" /><path d="M169 94 C172 112 173 134 175 156" />
+          </g>
+        </g>
+      )}
+      {/* the unicorn's mane on the far side, above the crest */}
+      {unicorn && <Locks k={k} locks={UNI_MANE_BACK} colors={["#D9CAEC", "#E4D6F1", "#DDCDEB"]} shade={0.1} strands={UNI_STRANDS.slice(0, 2)} />}
       {/* neck */}
       <g filter={unicorn ? undefined : "url(#l3-grain)"}>
         <path d={HORSE_NECK} fill={coat} />
-        <path d={HORSE_NECK} fill="url(#l3-lit)" opacity={unicorn ? 0.6 : 0.9} />
+        <path d={HORSE_NECK} fill="url(#l3-lit)" opacity={unicorn ? 0.5 : 0.9} />
+        {sheen(HORSE_NECK)}
         <path d="M46 70 C48 86 50 96 54 104" fill="none" stroke="#000" stroke-width={5} opacity={unicorn ? 0.06 : 0.16} filter="url(#l3-soft)" clip-path={`url(#${k}-neck)`} />
       </g>
       {/* mane on the crest, with strands */}
-      <path d={HORSE_MANE} fill="#000" opacity={0.25} transform="translate(2 3)" filter="url(#l3-soft)" clip-path={`url(#${k}-neck)`} />
-      {unicorn && maneStrands(8, 24).map((d, i) => (
-        <g key={d}>
-          <path d={d} fill="#000" opacity={0.16} transform="translate(1.5 1.5)" filter="url(#l3-blur1)" />
-          <Lit d={d} fill={rainbow[i % 6]} />
+      {unicorn ? (
+        <g>
+          <path d="M52 24 C64 40 80 60 96 80 C90 96 74 92 62 70 C56 56 52 40 52 24 Z" fill={UNI_SHADE} opacity={0.22} filter="url(#l3-soft)" clip-path={`url(#${k}-neck)`} />
+          <Locks k={k} locks={UNI_MANE_FRONT.slice().reverse()} colors={UNI_HAIR} />
         </g>
-      ))}
-      <Lit d={unicorn ? UNICORN_CREST : HORSE_MANE} fill={hair} />
-      <g fill="none" stroke-linecap="round" stroke={unicorn ? "#fff" : "#6A5444"} opacity={unicorn ? 0.55 : 0.4} stroke-width={0.8}>
-        <path d="M54 26 C58 34 60 40 61 46" /><path d="M62 32 C66 42 68 50 68 58" /><path d="M70 42 C74 52 76 60 77 66" /><path d="M78 52 C82 60 84 66 85 70" /><path d="M86 62 C90 68 92 72 94 75" />
-      </g>
+      ) : (
+        <g>
+          <path d={HORSE_MANE} fill="#000" opacity={0.25} transform="translate(2 3)" filter="url(#l3-soft)" clip-path={`url(#${k}-neck)`} />
+          <Lit d={HORSE_MANE} fill={hair} />
+          <g fill="none" stroke-linecap="round" stroke="#6A5444" opacity={0.4} stroke-width={0.8}>
+            <path d="M54 26 C58 34 60 40 61 46" /><path d="M62 32 C66 42 68 50 68 58" /><path d="M70 42 C74 52 76 60 77 66" /><path d="M78 52 C82 60 84 66 85 70" /><path d="M86 62 C90 68 92 72 94 75" />
+          </g>
+        </g>
+      )}
       {/* far ear, head, near ear */}
       <Lit d="M56 25 C56 16 59 9 63 5 C64 12 63 20 60 27 Z" fill={farCoat} />
       <g filter={unicorn ? undefined : "url(#l3-grain)"}>
         <path d={HORSE_HEAD} fill={coat} />
         {!unicorn && <path d="M37 26 C34 33 28 42 20 52 C18 55 16 58 15 61 C18 60 21 56 24 51 C30 43 36 35 40 28 Z" fill="#F4EEE6" />}
-        <ellipse cx="18" cy="67" rx="10" ry="11" fill={unicorn ? "#D9B8B4" : "#3A2318"} opacity={unicorn ? 0.55 : 0.5} filter="url(#l3-soft)" clip-path={`url(#${k}-head)`} />
-        <path d={HORSE_HEAD} fill="url(#l3-lit)" opacity={unicorn ? 0.6 : 0.9} />
+        <ellipse cx="18" cy="67" rx="10" ry="11" fill={unicorn ? "#E2BFC4" : "#3A2318"} opacity={unicorn ? 0.55 : 0.5} filter="url(#l3-soft)" clip-path={`url(#${k}-head)`} />
+        <path d={HORSE_HEAD} fill="url(#l3-lit)" opacity={unicorn ? 0.5 : 0.9} />
+        {sheen(HORSE_HEAD)}
         <ellipse cx="49" cy="42" rx="7" ry="9" fill="#fff" opacity={0.16} filter="url(#l3-soft)" />
-        <path d="M54 50 C44 58 36 64 30 70" fill="none" stroke="#000" stroke-width={4} opacity={0.14} filter="url(#l3-blur1)" clip-path={`url(#${k}-head)`} />
+        <path d="M54 50 C44 58 36 64 30 70" fill="none" stroke={unicorn ? "#5A4A80" : "#000"} stroke-width={4} opacity={unicorn ? 0.1 : 0.14} filter="url(#l3-blur1)" clip-path={`url(#${k}-head)`} />
       </g>
       <Lit d="M48 25 C45 16 46 8 50 2 C55 8 56 16 55 25 Z" fill={coat} />
-      <path d="M50 22 C48 15 49 10 51 6 C53 11 53 17 53 22 Z" fill="#000" opacity={0.25} />
-      {/* forelock */}
-      <Lit d="M53 21 C47 21 42 25 39 33 C42 32 44 34 47 31 C48 28 50 27 53 26 Z" fill={hair} />
-      {unicorn && (
+      <path d="M50 22 C48 15 49 10 51 6 C53 11 53 17 53 22 Z" fill={unicorn ? "#E7C3D2" : "#000"} opacity={unicorn ? 0.8 : 0.25} />
+      {/* horn and forelock (unicorn), forelock and halter (horse) */}
+      {unicorn ? (
         <g>
-          <path d="M39 26 C36 18 32 9 28.5 1.5 C34 8 41 15 47.5 22 Z" fill="#000" opacity={0.2} transform="translate(1.5 1.5)" filter="url(#l3-blur1)" />
-          <path d="M39 26 C36 18 32 9 28.5 1.5 C34 8 41 15 47.5 22 Z" fill={`url(#${k}-horn)`} />
-          {grooves.map((d) => <path key={d} d={d} stroke="#A8780F" stroke-width={1.2} stroke-linecap="round" opacity={0.75} />)}
-          {grooves.map((d) => <path key={d} d={d} stroke="#FFF6D6" stroke-width={0.6} stroke-linecap="round" opacity={0.8} transform="translate(-0.5 -1.1)" />)}
-          <ellipse cx="34" cy="12" rx="1" ry="5" fill="#fff" opacity={0.7} transform="rotate(-33 34 12)" filter="url(#l3-blur1)" />
+          <UnicornHorn k={k} />
+          <Locks k={k} locks={UNI_FORELOCK} colors={["#F4EAF9", "#FFFFFF", "#FBEFF4"]} />
         </g>
-      )}
-      {/* halter (horse only) */}
-      {!unicorn && (
-        <g fill="none" stroke-linecap="round">
-          <path d="M24 46 C30 52 36 58 41 62 M40 60 C45 50 51 38 55 26" stroke="#000" stroke-width={4} opacity={0.2} transform="translate(1 1.5)" filter="url(#l3-blur1)" />
-          <path d="M24 46 C30 52 36 58 41 62 M40 60 C45 50 51 38 55 26" stroke="#9A3B22" stroke-width={3.2} />
-          <path d="M24 45.4 C30 51.4 36 57.4 40.6 61.2 M39.6 59.4 C44.6 49.4 50.6 37.4 54.6 25.4" stroke="#D9774E" stroke-width={0.9} opacity={0.8} />
-          <circle cx="40.5" cy="61" r="2.4" stroke="#C9A04A" stroke-width={1.3} />
+      ) : (
+        <g>
+          <Lit d="M53 21 C47 21 42 25 39 33 C42 32 44 34 47 31 C48 28 50 27 53 26 Z" fill={hair} />
+          <g fill="none" stroke-linecap="round">
+            <path d="M24 46 C30 52 36 58 41 62 M40 60 C45 50 51 38 55 26" stroke="#000" stroke-width={4} opacity={0.2} transform="translate(1 1.5)" filter="url(#l3-blur1)" />
+            <path d="M24 46 C30 52 36 58 41 62 M40 60 C45 50 51 38 55 26" stroke="#9A3B22" stroke-width={3.2} />
+            <path d="M24 45.4 C30 51.4 36 57.4 40.6 61.2 M39.6 59.4 C44.6 49.4 50.6 37.4 54.6 25.4" stroke="#D9774E" stroke-width={0.9} opacity={0.8} />
+            <circle cx="40.5" cy="61" r="2.4" stroke="#C9A04A" stroke-width={1.3} />
+          </g>
         </g>
       )}
       {/* nostril, mouth, eye */}
@@ -774,12 +921,73 @@ const DEER_HEAD =
   "M59 54 C53 49 45 50 41 56 C36 64 29 71 23 77 C18 82 18 91 24 94 C30 96 36 93 41 89 C47 83 54 79 60 75 " +
   "C66 70 66 60 59 54 Z";
 
+/**
+ * A reindeer antler in velvet, as tubes: [points, width at the base, width at the tip].
+ * The main beam sweeps back and up from the skull and turns forward at the top into a small
+ * palm; the brow tine (the "shovel") reaches forward over the face.
+ */
+const ANTLER: [P[], number, number, number?][] = [
+  // main beam: a long C, back, then up, the top turning forward
+  [[[55, 53], [59.5, 47], [66.5, 42], [74, 36], [79.5, 28], [82.5, 19.5], [83, 11], [80.5, 4]], 6.6, 2.8],
+  // top palm: a tine forward, one back
+  [[[82.5, 18], [78, 13.5], [75, 9]], 3.2, 1.4],
+  [[[83, 12.5], [87.5, 9], [90.5, 5]], 3, 1.3],
+  // back tine, half way up
+  [[[79.5, 29], [86.5, 29.5], [93, 26]], 3.4, 1.4],
+  // bez tine, forward and up
+  [[[63, 44.5], [58, 39], [55.5, 33], [55.5, 27.5]], 3.6, 1.5],
+  // brow tine: a flat shovel forward over the face, with short points
+  [[[56, 50.5], [50.5, 47.5], [44.5, 45.8], [38.5, 46.2]], 4.6, 3.6, 2],
+  [[[45, 45.4], [43, 40.5], [42.5, 37]], 3.2, 1.3],
+  [[[40.5, 45.6], [36.5, 42.8], [33.2, 42.2]], 3, 1.2],
+  [[[38.5, 47], [35, 49.2], [33, 51.5]], 2.8, 1.2],
+];
+/** The antler turned about its base (55 52) by `rot` degrees, scaled by `s`, and moved by (dx, dy). */
+function antler(rot: number, s: number, dx: number, dy: number) {
+  const a = (rot * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+  const mv = ([x, y]: P): P => [55 + dx + s * ((x - 55) * cs - (y - 52) * sn), 52 + dy + s * ((x - 55) * sn + (y - 52) * cs)];
+  return ANTLER.map(([p, w0, w1, sw = 0]) => tube(p.map(mv), w0 * s, w1 * s, sw * s));
+}
+const ANTLER_NEAR = antler(0, 1, 0, 0);
+const ANTLER_FAR = antler(6, 0.95, 6, 0.5);
+
+/** Draw order: the shovel's points, the upper tines, the shovel, then the beam over all their roots. */
+const ANTLER_ORDER = [6, 7, 8, 1, 2, 3, 4, 5, 0];
+
+function Antler({ tubes, color, light, dark, shadow = false }: { tubes: ReturnType<typeof tube>[]; color: string; light: string; dark: string; shadow?: boolean }) {
+  return (
+    <g>
+      {shadow && tubes.map((a, i) => <path key={`s${i}`} d={a.d} fill="#000" opacity={0.22} transform="translate(1.2 1.8)" filter="url(#l3-blur1)" />)}
+      {ANTLER_ORDER.map((i) => {
+        const a = tubes[i];
+        return (
+          <g key={i}>
+            <path d={a.d} fill={color} filter="url(#l3-grain)" />
+            <g fill="none" stroke-linecap="round">
+              <path d={a.line(-0.55 * a.lit, 0.97)} stroke={dark} stroke-width={1.4} opacity={0.3} />
+              <path d={a.line(-0.72 * a.lit, 0.95)} stroke={dark} stroke-width={0.8} opacity={0.35} />
+              <path d={a.line(0.4 * a.lit, 0.95)} stroke={light} stroke-width={1.2} opacity={0.35} />
+              <path d={a.line(0.58 * a.lit, 0.9)} stroke={light} stroke-width={0.5} opacity={0.65} />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** The reindeer's long pale throat mane, in shaggy locks. */
+const DEER_MANE = Array.from({ length: 8 }, (_, i) => {
+  const x = 46.5 + 1.5 * i, y = 68 + 5.6 * i, l = 11 + 4 * Math.abs(Math.sin(i * 1.7)) - i * 0.3;
+  return tube([[x + 1.5, y], [x - 0.5, y + l * 0.4], [x + 0.5, y + l * 0.75], [x - 1 + (i % 2), y + l]], 7, 0.8, 1.5);
+});
+const DEER_STRANDS: [number, number, string, number, number][] = [
+  [-0.55, 0.75, "#fff", 0.5, 0.8], [-0.2, 0.85, "#fff", 0.4, 0.6], [0.2, 0.7, "#B3A38E", 0.4, 0.6], [0.55, 0.8, "#9C8A74", 0.45, 0.5],
+];
+
 function Reindeer() {
-  const coat = "#7E5C40", far = "#5E432E", pale = "#ECE2D2", legDark = "#4E3A2A", antler = "#B89268", farAntler = "#8E6E4C";
+  const coat = "#76573D", far = "#58402C", pale = "#ECE2D2", legDark = "#4A3828";
   const nf = 60, ff = 74, nh = 150, fh = 136;
-  const antlerNear = ["M52 52 C54 42 61 36 67 30 C72 24 73 16 69 7", "M53 46 C48 43 44 42 39 38", "M63 34 C59 30 55 26 52 19", "M71 19 C75 15 79 13 83 13", "M70 12 C67 9 65 7 63 4"];
-  const antlerFar = ["M57 52 C62 44 72 38 80 33 C87 28 91 20 89 11", "M76 35 C76 29 78 24 81 20", "M89 22 C93 19 96 16 98 12"];
-  const widths = [4.6, 3.2, 3, 2.6, 2.4];
   return (
     <Svg3>
       <defs>
@@ -788,14 +996,25 @@ function Reindeer() {
         <clipPath id="reindeer-body"><path d={DEER_BODY} /></clipPath>
         <clipPath id="reindeer-neck"><path d={DEER_NECK} /></clipPath>
         <clipPath id="reindeer-head"><path d={DEER_HEAD} /></clipPath>
+        <clipPath id="reindeer-trunk"><path d={DEER_BODY} /><path d={DEER_NECK} /></clipPath>
         <LegGrad id="reindeer-legn" top={coat} bottom={legDark} from={0.35} to={0.6} />
         <LegGrad id="reindeer-legf" top={far} bottom="#3A2B1F" from={0.35} to={0.6} />
+        {/* the neck is paler than the body, almost white at the throat */}
+        <linearGradient id="reindeer-neckg" gradientUnits="userSpaceOnUse" x1="82" y1="70" x2="50" y2="92">
+          <stop offset="0" stop-color="#7A5C42" /><stop offset="0.5" stop-color="#A48C74" /><stop offset="1" stop-color="#D9CDBB" />
+        </linearGradient>
+        <linearGradient id="reindeer-hairlit" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.45" /><stop offset="0.4" stop-color="#fff" stop-opacity="0" /><stop offset="1" stop-color="#5A4632" stop-opacity="0.35" />
+        </linearGradient>
+        <linearGradient id="reindeer-hairsh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#5A4632" stop-opacity="0.25" /><stop offset="0.4" stop-color="#5A4632" stop-opacity="0" />
+        </linearGradient>
         <linearGradient id="reindeer-knit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8453C" /><stop offset="1" stop-color="#A3191C" /></linearGradient>
       </defs>
       <Shadow cx={112} cy={181} rx={62} ry={4.5} opacity={0.3} />
       {[nf, ff, nh, fh].map((x) => <Shadow key={x} cx={x + 4} cy={180} rx={9} ry={2.2} opacity={0.45} />)}
       {/* far antler (behind everything on the head) */}
-      {antlerFar.map((d, i) => <path key={d} d={d} fill="none" stroke={farAntler} stroke-width={i ? 2.8 : 4.2} stroke-linecap="round" />)}
+      <Antler tubes={ANTLER_FAR} color="#4E3C2F" light="#7A644F" dark="#20170F" />
       {/* far legs */}
       <Lit d={frontLeg(ff, 118, 7.5)} fill="url(#reindeer-legf)" lit="l3-litx" />
       <Lit d={hindLeg(fh, 120, 7.5)} fill="url(#reindeer-legf)" lit="l3-litx" />
@@ -810,23 +1029,30 @@ function Reindeer() {
         <path d={DEER_BODY} fill={coat} />
         <g clip-path="url(#reindeer-body)">
           <ellipse cx="108" cy="142" rx="52" ry="14" fill={pale} filter="url(#l3-soft)" />
-          <ellipse cx="174" cy="106" rx="8" ry="13" fill={pale} opacity={0.7} filter="url(#l3-soft)" />
+          <ellipse cx="173" cy="108" rx="8" ry="15" fill={pale} opacity={0.85} filter="url(#l3-soft)" />
         </g>
         <path d={DEER_BODY} fill="url(#l3-lit)" />
         <path d={DEER_BODY} fill="url(#l3-ao)" opacity={0.5} />
         <g clip-path="url(#reindeer-body)" filter="url(#l3-soft)" fill="none" stroke-linecap="round">
-          <path d="M140 92 C134 106 136 120 144 132" stroke="#000" stroke-width={5} opacity={0.13} />
+          <path d="M140 92 C134 106 136 120 144 132" stroke="#000" stroke-width={5} opacity={0.14} />
+          <path d="M92 92 C90 106 88 118 82 130" stroke="#000" stroke-width={5} opacity={0.12} />
+          <path d="M76 124 C100 128 130 129 162 124" stroke="#2A1C10" stroke-width={4} opacity={0.18} />
           <path d="M72 90 C100 94 130 92 160 88" stroke="#fff" stroke-width={4} opacity={0.3} />
+          <path d="M152 92 C164 94 170 104 168 116" stroke="#fff" stroke-width={3} opacity={0.2} />
         </g>
       </g>
-      <Lit d="M167 93 C172 92 174 96 173 101 C172 105 169 106 167 103 Z" fill="#D9CCB8" />
+      <Lit d="M166 94 C171 91.5 175 95 174.5 101 C174 106 171 108 168 106 C166 103 165.5 98 166 94 Z" fill="#F2EBDF" />
+      <path d="M166 94 C171 91.5 175 95 174.5 99 C171 97.5 168 97 166 97.5 Z" fill="#5E4530" />
       {/* neck with the long pale throat mane */}
       <g filter="url(#l3-grain)">
-        <path d={DEER_NECK} fill={coat} />
-        <path d={DEER_NECK} fill="url(#l3-lit)" opacity={0.85} />
+        <path d={DEER_NECK} fill="url(#reindeer-neckg)" />
+        <path d={DEER_NECK} fill="url(#l3-lit)" opacity={0.75} />
+        {/* the neck's back edge in the body colour, so it melts into the shoulder */}
+        <path d="M60 123 C72 121 87 109 89 89" fill="none" stroke={coat} stroke-width={12} opacity={0.9} filter="url(#l3-soft)" clip-path="url(#reindeer-neck)" />
+        <path d="M86 84 C82 98 74 110 62 120" fill="none" stroke="#3A2A1C" stroke-width={5} opacity={0.12} filter="url(#l3-soft)" clip-path="url(#reindeer-neck)" />
       </g>
-      <Lit d="M47 66 C44 80 45 96 49 108 C51 114 53 118 56 121 C56 116 58 114 59 118 C60 112 62 112 63 115 C62 104 58 90 55 76 C53 70 50 66 47 66 Z" fill={pale} />
-      <path d="M49 80 C50 92 52 104 55 114 M53 78 C54 90 56 102 59 112" fill="none" stroke="#C9BBA6" stroke-width={0.8} opacity={0.8} />
+      <path d="M62 124 C74 121 88 109 90 88" fill="none" stroke={coat} stroke-width={8} opacity={0.75} filter="url(#l3-soft)" clip-path="url(#reindeer-trunk)" />
+      <Locks k="reindeer" locks={DEER_MANE} colors={["#E6DCCB", "#D9CCB8", "#EDE5D8", "#DFD3C1"]} shade={0.22} strands={DEER_STRANDS} shadeColor="#3A2A1C" />
       {/* red knitted scarf around the neck, one end hanging down the chest */}
       <path d="M46 74 C58 74 70 72 80 66 L86 76 C74 84 60 88 48 88 Z" fill="#000" opacity={0.25} transform="translate(1 3)" filter="url(#l3-soft)" />
       <Lit d="M54 86 C52 96 52 106 55 114 L64 113 C62 104 61 95 62 86 Z" fill="url(#reindeer-knit)" />
@@ -850,9 +1076,7 @@ function Reindeer() {
       <Lit d="M58 60 C64 56 72 56 77 61 C71 65 64 65 58 63 Z" fill={coat} />
       <path d="M61 60.5 C66 59.5 70 60 73 61.5 C69 63 65 63 61 62 Z" fill="#3A2A1E" opacity={0.6} />
       {/* near antler: main beam and tines, with a light edge */}
-      {antlerNear.map((d, i) => <path key={d} d={d} fill="none" stroke="#000" stroke-width={widths[i]} stroke-linecap="round" opacity={0.18} transform="translate(1 1.5)" filter="url(#l3-blur1)" />)}
-      {antlerNear.map((d, i) => <path key={d} d={d} fill="none" stroke={antler} stroke-width={widths[i]} stroke-linecap="round" />)}
-      {antlerNear.map((d, i) => <path key={d} d={d} fill="none" stroke="#F0DDBE" stroke-width={widths[i] * 0.35} stroke-linecap="round" opacity={0.7} transform="translate(-0.7 -0.6)" />)}
+      <Antler tubes={ANTLER_NEAR} color="#7A6150" light="#B89C82" dark="#2E2219" shadow />
       {/* dark nose (not glowing), mouth, eye */}
       <Lit d="M18.5 82 C17 85 17.5 89 20.5 90 C23 89.5 24 86.5 22.6 83 C21.8 81.4 19.6 80.6 18.5 82 Z" fill="#3A302B" />
       <ellipse cx="19.8" cy="83.2" rx="1.2" ry="0.8" fill="#fff" opacity={0.45} filter="url(#l3-blur1)" />

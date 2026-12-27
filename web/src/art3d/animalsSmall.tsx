@@ -664,98 +664,174 @@ function Dog() {
 }
 
 // ---------------------------------------------------------------------------
-// A tabby farm cat sitting, body side on facing left, head turned to us.
-const CAT_BODY = "M70 82 C92 76 114 90 128 110 C142 130 148 152 144 168 C142 178 134 182 122 182 L98 182 C94 172 92 162 88 156 C82 152 74 152 68 150 C58 144 54 130 55 114 C56 98 60 86 70 82 Z";
-const CAT_HEAD = "M64 30 C80 30 92 38 96 52 C99 66 92 80 78 86 C70 89 58 89 50 86 C36 80 28 68 30 54 C32 40 46 30 64 30 Z";
+// A ginger tabby house cat sitting, body side on facing left, head turned
+// three-quarters toward us. The head is drawn at a larger size around (68, 56)
+// and scaled into place (CAT_HEAD_AT), so its details stay easy to adjust.
+const CAT_BODY = "M58 80 C50 94 50 114 56 132 C60 146 66 162 68 182 L152 182 C161 182 165 171 164 158 C162 132 150 112 134 98 C120 88 104 78 90 60 C84 68 72 76 58 80 Z";
+const CAT_HAUNCH = "M104 160 C102 140 114 124 132 123 C150 122 164 138 164 158 C164 173 156 182 142 182 L112 182 C106 178 104 170 104 160 Z";
+const CAT_HEAD = "M70 22 C88 22 101 34 104 50 C106 64 99 77 88 83 C78 89 64 90 55 87 C46 85 39 79 37 72 C33 67 32 60 35 54 C35 45 39 36 46 30 C52 25 60 22 70 22 Z";
+const CAT_HEAD_AT = "translate(66 60) scale(0.8) translate(-68 -56)";
 
 function Cat() {
-  const fur = "#9C7B56", stripe = "#43301F", cream = "#ECDDC4";
-  const tail = "M140 176 C160 184 182 180 188 164 C192 152 186 140 178 136";
+  const fur = "#D8843C", deep = "#B26628", stripe = "#9A4A16", cream = "#F6DEB8";
+  // the tail: a tapered tube lying behind on the ground, curling up at the tip
+  const TP = [[146, 176], [172, 188], [196, 178], [186, 146]];
+  const bz = (t: number) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * TP[0][k] + 3 * u * u * t * TP[1][k] + 3 * u * t * t * TP[2][k] + t * t * t * TP[3][k]);
+  };
+  const N = 28, spine: { x: number; y: number; nx: number; ny: number; h: number }[] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, [x, y] = bz(t), [xa, ya] = bz(Math.max(0, t - 0.01)), [xb, yb] = bz(Math.min(1, t + 0.01));
+    const l = Math.hypot(xb - xa, yb - ya);
+    spine.push({ x, y, nx: -(yb - ya) / l, ny: (xb - xa) / l, h: 6.6 - 2 * t });
+  }
+  const side = (s: number) => spine.map((p) => `${f(p.x + p.nx * p.h * s)} ${f(p.y + p.ny * p.h * s)}`);
+  const sl = side(1), sr = side(-1), tipR = f(spine[N].h);
+  const tail = `M${sl.join(" L")} A${tipR} ${tipR} 0 0 0 ${sr[N]} L${sr.reverse().join(" L")} Z`;
+  const rings = [0.12, 0.26, 0.4, 0.54, 0.67, 0.79, 0.9].map((t) => {
+    const p = spine[Math.round(t * N)], h = p.h + 2;
+    return `M${f(p.x + p.nx * h)} ${f(p.y + p.ny * h)} L${f(p.x - p.nx * h)} ${f(p.y - p.ny * h)}`;
+  }).join(" ");
   return (
     <Svg3>
       <defs>
         <L3Defs />
         <clipPath id="cat-body"><path d={CAT_BODY} /></clipPath>
+        <clipPath id="cat-haunch"><path d={CAT_HAUNCH} /></clipPath>
+        <clipPath id="cat-tail"><path d={tail} /></clipPath>
         <clipPath id="cat-head"><path d={CAT_HEAD} /></clipPath>
-        <radialGradient id="cat-iris" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#D8EC7A" /><stop offset="1" stop-color="#6E9A2A" /></radialGradient>
+        <radialGradient id="cat-iris" cx="0.45" cy="0.55" r="0.6">
+          <stop offset="0" stop-color="#F2E27A" /><stop offset="0.55" stop-color="#C6C24A" /><stop offset="1" stop-color="#7C8A26" />
+        </radialGradient>
+        <radialGradient id="cat-nose" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#F0A8A0" /><stop offset="1" stop-color="#C0706A" /></radialGradient>
       </defs>
-      <Shadow cx={112} cy={181} rx={64} ry={4.5} opacity={0.32} />
-      {/* tail curling up at the back, ringed */}
-      <path d={tail} fill="none" stroke={fur} stroke-width={13} stroke-linecap="round" />
-      <path d={tail} fill="none" stroke={stripe} stroke-width={13} stroke-dasharray="5 7" opacity={0.85} />
-      <path d={tail} fill="none" stroke="#fff" stroke-width={4} opacity={0.25} transform="translate(-1.5 -2)" filter="url(#l3-blur1)" />
-      <path d={tail} fill="none" stroke="#000" stroke-width={4} opacity={0.25} transform="translate(2 3)" filter="url(#l3-blur1)" />
-      <path d="M181 139 C180 137.6 179 136.6 178 136" fill="none" stroke={stripe} stroke-width={13} stroke-linecap="round" />
-      {/* far front leg */}
-      <Lit d="M80 128 C80 146 82 162 82 174 C82 181 86 183 92 183 C98 183 98 178 97 172 C96 158 96 142 96 128 Z" fill="#82663F" lit="l3-litx" />
-      <path d="M81 146 q7.5 3 15 0 M81 156 q7.5 3 15 0" fill="none" stroke={stripe} stroke-width={3} opacity={0.6} />
-      {/* near front leg with ringed stripes and a cream paw */}
-      <Lit d="M60 124 C60 142 62 160 62 172 C62 181 66 183 72 183 C78 183 80 179 79 172 C78 158 77 142 77 124 Z" fill="#A6845C" lit="l3-litx" />
-      <path d="M61 142 q8 3 16 0 M61.5 152 q8 3 15.5 0 M62 162 q7.5 3 15 0" fill="none" stroke={stripe} stroke-width={3} opacity={0.6} filter="url(#l3-blur1)" />
-      <Lit d="M62 172 C62 168 79 168 79 172 C81 180 79 183 72 183 C64 183 61 180 62 172 Z" fill={cream} />
-      <path d="M67 178 l0 4 M72 178 l0 4" stroke="#9A8A70" stroke-width={0.9} />
-      {/* body with mackerel stripes */}
+      <Shadow cx={114} cy={181} rx={62} ry={4.5} opacity={0.32} />
+      <Shadow cx={172} cy={183} rx={20} ry={2.5} opacity={0.3} />
+      {/* tail with soft rings, darker at the tip */}
+      <g filter="url(#l3-grain)">
+        <path d={tail} fill={fur} />
+        <g clip-path="url(#cat-tail)">
+          <path d={rings} stroke={stripe} stroke-width={4} opacity={0.7} filter="url(#l3-blur1)" />
+          <circle cx={spine[N].x} cy={spine[N].y} r={7} fill={stripe} opacity={0.75} filter="url(#l3-blur1)" />
+        </g>
+        <path d={tail} fill="url(#l3-lit)" />
+      </g>
+      {/* far front leg, in shade */}
+      <Lit d="M78 128 C78 146 80 160 80 172 C80 180 83 183 89 183 C95 183 96 179 94 172 C93 158 93 144 94 128 Z" fill={deep} lit="l3-litx" />
+      <path d="M79 146 q7.5 2.4 15 0 M79.5 157 q7 2.4 14 0" fill="none" stroke={stripe} stroke-width={2.6} opacity={0.5} filter="url(#l3-blur1)" />
+      <Lit d="M78 177 C78 172 86 171 91 172 C96 173 97 177 97 180 C97 182 94 183 89 183 L81 183 C79 183 78 181 78 177 Z" fill="#D9A06A" />
+      {/* body: ginger coat, cream chest, soft mackerel stripes */}
       <g filter="url(#l3-grain)">
         <path d={CAT_BODY} fill={fur} />
-        <g clip-path="url(#cat-body)" fill="none" stroke={stripe} stroke-linecap="round">
-          <path d="M58 90 C66 100 70 116 72 140 L58 160 Z" fill={cream} stroke="none" filter="url(#l3-soft)" />
-          {["M86 82 C82 92 82 100 86 108", "M98 86 C92 98 92 108 96 118", "M110 94 C104 106 104 116 108 126", "M120 104 C114 116 114 128 120 138", "M130 118 C124 128 124 140 130 150", "M138 134 C132 142 132 152 136 162"].map((d) => (
-            <path key={d} d={d} stroke-width={4.5} opacity={0.75} filter="url(#l3-blur1)" />
-          ))}
-          <path d="M96 176 C96 160 104 146 120 140 C134 138 144 148 146 160" stroke-width={4} opacity={0.6} filter="url(#l3-blur1)" />
-          <path d="M104 178 C104 166 110 156 122 152" stroke-width={3.5} opacity={0.55} filter="url(#l3-blur1)" />
-          <Strands cx={110} cy={130} rx={40} ry={46} n={180} len={4} angle={110} spread={20} color="#D8B88E" width={0.8} seed={31} opacity={0.4} />
+        <g clip-path="url(#cat-body)" fill="none" stroke-linecap="round">
+          <path d="M54 82 C46 104 50 128 60 150 L76 150 C70 128 68 106 72 84 Z" fill={cream} filter="url(#l3-soft)" />
+          <path d="M96 60 C112 80 130 92 150 116" stroke={stripe} stroke-width={7} opacity={0.5} filter="url(#l3-soft)" />
+          <g stroke={stripe} opacity={0.68} filter="url(#l3-blur1)">
+            {["M98 68 C92 78 90 88 92 98", "M108 76 C100 88 98 98 100 108", "M118 84 C110 96 106 106 106 118", "M128 92 C120 102 114 112 112 124", "M138 102 C130 110 124 118 120 126", "M84 74 C80 82 80 90 82 96"].map((d) => (
+              <path key={d} d={d} stroke-width={3.6} />
+            ))}
+          </g>
+          <Strands cx={108} cy={124} rx={44} ry={50} n={200} len={4.5} angle={110} spread={20} color="#F4C08A" width={0.8} seed={31} opacity={0.3} />
+          <Strands cx={110} cy={130} rx={44} ry={46} n={120} len={4} angle={110} spread={20} color="#7A3810" width={0.7} seed={32} opacity={0.25} />
         </g>
         <path d={CAT_BODY} fill="url(#l3-lit)" />
         <path d={CAT_BODY} fill="url(#l3-ao)" />
       </g>
-      <g clip-path="url(#cat-body)" fill="none" stroke-linecap="round">
-        <path d="M94 176 C92 154 106 136 126 136 C140 138 146 150 146 160" stroke="#000" stroke-width={6} opacity={0.3} filter="url(#l3-soft)" />
-        <path d="M80 82 C100 82 116 94 128 110" stroke="#F0D8B4" stroke-width={4} opacity={0.4} filter="url(#l3-soft)" />
-      </g>
-      {/* hind paw */}
-      <Lit d="M94 174 C98 169 112 169 118 173 C122 177 121 183 114 183 L96 183 C91 183 90 178 94 174 Z" fill="#A6865E" />
-      <path d="M98 177 l0 5 M103 176 l0 6" stroke="#5A4430" stroke-width={0.8} opacity={0.7} />
-      <path d="M98 170 C106 168 114 169 120 173" fill="none" stroke="#2A1A10" stroke-width={2.4} opacity={0.3} filter="url(#l3-blur1)" />
-      {/* ears with pale inner tufts */}
-      <Lit d="M74 38 C80 24 90 12 99 8 C102 20 101 34 95 48 Z" fill="#8E6E4A" />
-      <path d="M80 37 C85 27 91 19 96 16 C97 25 96 34 93 42 Z" fill="#D8A098" />
-      <path d="M85 40 C88 34 91 30 94 27 M88 42 C90 37 93 34 95 32" fill="none" stroke="#F4EAD8" stroke-width={0.8} opacity={0.8} stroke-linecap="round" />
-      <Lit d="M54 36 C46 26 38 16 30 11 C28 24 30 38 37 48 Z" fill="#9A7A54" />
-      <path d="M50 36 C44 28 38 22 33 19 C32 28 34 37 39 44 Z" fill="#E2AAA0" opacity={0.85} />
-      <path d="M40 40 C38 35 36 31 34 28 M43 40 C41 36 39 33 37 30" fill="none" stroke="#F4EAD8" stroke-width={0.8} opacity={0.8} stroke-linecap="round" />
-      {/* head: tabby "M" on the forehead, cream whisker pads and chin */}
-      <path d={CAT_HEAD} fill="#000" opacity={0.3} transform="translate(3 6)" filter="url(#l3-soft)" clip-path="url(#cat-body)" />
+      <path d="M70 80 C90 76 112 88 128 104" fill="none" stroke="#FFD8A8" stroke-width={5} opacity={0.35} stroke-linecap="round" filter="url(#l3-soft)" />
+      {/* haunch, rounded over the folded hind leg, with curved stripes */}
+      <path d={CAT_HAUNCH} fill="#000" opacity={0.3} transform="translate(-3 2)" filter="url(#l3-soft)" clip-path="url(#cat-body)" />
       <g filter="url(#l3-grain)">
-        <path d={CAT_HEAD} fill={fur} />
-        <g clip-path="url(#cat-head)" fill="none" stroke={stripe} stroke-linecap="round" filter="url(#l3-blur1)">
-          <path d="M46 46 C50 52 52 58 54 62 C56 58 60 52 66 46" stroke={cream} stroke-width={4} opacity={0.35} />
-          <path d="M46 34 C48 40 50 44 52 48 M54 31 C55 37 56 42 57 47 M62 31 C61 37 60 42 60 47 M70 33 C68 38 66 43 64 48" stroke-width={2.6} opacity={0.8} />
-          <path d="M82 50 C87 51 92 53 97 57 M82 59 C87 60 92 62 96 66 M32 50 C35 51 38 52 40 54" stroke-width={2.4} opacity={0.75} />
-          <path d="M70 80 C78 79 86 76 92 70" stroke-width={2} opacity={0.5} />
+        <path d={CAT_HAUNCH} fill={fur} />
+        <g clip-path="url(#cat-haunch)" fill="none" stroke={stripe} stroke-linecap="round" opacity={0.65} filter="url(#l3-blur1)">
+          <path d="M108 134 C118 124 136 120 152 126" stroke-width={3.6} />
+          <path d="M104 148 C114 138 132 134 156 140" stroke-width={3.6} />
+          <path d="M104 162 C114 152 134 150 160 156" stroke-width={3.4} />
+          <path d="M108 176 C118 168 136 166 162 172" stroke-width={3.2} />
         </g>
-        <path d={CAT_HEAD} fill="url(#l3-lit)" />
+        <g clip-path="url(#cat-haunch)">
+          <Strands cx={134} cy={150} rx={30} ry={30} n={110} len={4} angle={150} spread={25} color="#F4C08A" width={0.8} seed={33} opacity={0.4} />
+        </g>
+        <path d={CAT_HAUNCH} fill="url(#l3-lit)" />
+        <path d={CAT_HAUNCH} fill="url(#l3-ao)" />
       </g>
-      <ellipse cx="55" cy="78.6" rx="6" ry="3.4" fill={cream} opacity={0.9} />
-      <ellipse cx="48" cy="70" rx="8" ry="6" fill={cream} />
-      <ellipse cx="62" cy="70" rx="8.6" ry="6.2" fill={cream} />
-      <path d="M41 74 C46 78 56 78 70 74" fill="none" stroke="#6A5038" stroke-width={2.4} opacity={0.3} filter="url(#l3-blur1)" />
-      {[[45, 68], [48, 71], [44, 72], [60, 68], [64, 71], [67, 68]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={0.6} fill="#8A6A4A" />)}
-      {/* eyes: the nearer (right) one larger, the other foreshortened */}
-      <path d="M64 55 C66 49 76 48 80 54 C77 59 68 60 64 55 Z" fill="url(#cat-iris)" />
-      <ellipse cx="72" cy="54.4" rx="1.8" ry="4" fill="#120A06" />
-      <circle cx="69.6" cy="52.4" r="1.2" fill="#fff" />
-      <path d="M63.6 55 C66 48.6 76 47.6 80.6 54" fill="none" stroke="#2A1A10" stroke-width={1.2} stroke-linecap="round" />
-      <path d="M38 55 C40 50 47 49 50 54 C47 58 41 59 38 55 Z" fill="url(#cat-iris)" />
-      <ellipse cx="44.4" cy="54.2" rx="1.5" ry="3.6" fill="#120A06" />
-      <circle cx="42.6" cy="52.4" r="1" fill="#fff" />
-      <path d="M37.6 55 C40 49.6 47 48.6 50.4 53.6" fill="none" stroke="#2A1A10" stroke-width={1.1} stroke-linecap="round" />
-      {/* nose, mouth, whiskers */}
-      <path d="M50 64 C50 62 58 62 58 64 C58 66 55 68 54 68 C53 68 50 66 50 64 Z" fill="#D88A86" />
-      <ellipse cx="52.5" cy="63.4" rx="1.6" ry="0.7" fill="#fff" opacity={0.6} />
-      <path d="M54 68 L54 71 M54 71 C52 74 48 74 46 72 M54 71 C56 74 60 74 62 72" fill="none" stroke="#5A3A2A" stroke-width={0.9} stroke-linecap="round" />
-      <g fill="none" stroke="#FFFFFF" stroke-width={0.6} opacity={0.85} stroke-linecap="round">
-        <path d="M44 70 C34 68 24 68 14 70 M44 72 C34 73 26 76 18 80 M64 70 C74 68 84 68 94 70 M64 72 C74 74 82 76 90 80" />
+      {/* hind paw on the ground */}
+      <path d="M94 175 C104 172 116 172 126 175" fill="none" stroke="#3A1A06" stroke-width={3} opacity={0.3} filter="url(#l3-blur1)" />
+      <Lit d="M90 179 C90 174.5 95 173 102 173 C111 173 119 174 124 176 C127 178 126 183 121 183 L93 183 C91 183 90 181.5 90 179 Z" fill="#D2843E" />
+      <path d="M94.5 179 l0 3.6 M99 178.5 l0 4.2" stroke="#8A4A1A" stroke-width={0.8} opacity={0.6} />
+      {/* near front leg with faint rings and a pale paw */}
+      <path d="M78 132 C78 150 79 164 80 176" fill="none" stroke="#3A1A06" stroke-width={4} opacity={0.3} filter="url(#l3-blur1)" />
+      <Lit d="M58 128 C58 146 60 160 60 172 C60 180 62 183 70 183 C78 183 79 179 78 172 C76 158 76 144 78 128 Z" fill="#E8A86C" lit="l3-litx" />
+      <path d="M59 144 q9 2.6 18 0 M59.5 155 q8.5 2.6 17 0 M60 165 q8 2.4 16.5 0" fill="none" stroke={stripe} stroke-width={2.6} opacity={0.45} filter="url(#l3-blur1)" />
+      <path d="M50 96 C46 116 52 136 60 148 C70 146 78 140 80 128 C76 112 66 100 50 96 Z" fill="#F3D3A6" opacity={0.95} filter="url(#l3-soft)" clip-path="url(#cat-body)" />
+      <Lit d="M56 177 C56 171 66 169 72 170 C78 171 80 175 80 179 C80 182 77 183 70 183 L60 183 C57 183 56 181 56 177 Z" fill="#F0C898" />
+      <path d="M62 178 l0 4.5 M67 177.5 l0 5" stroke="#A8784A" stroke-width={0.8} opacity={0.7} />
+      {/* the head, cast shadow first */}
+      <g clip-path="url(#cat-body)">
+        <g transform={CAT_HEAD_AT}><path d={CAT_HEAD} fill="#000" opacity={0.3} transform="translate(4 7)" filter="url(#l3-soft)" /></g>
+      </g>
+      <g transform={CAT_HEAD_AT}>
+        {/* ears: the far one narrower, both with pink insides and pale tufts */}
+        <Lit d="M58 26 C52 18 45 10 38 5 C35 4 34 7 34 11 C34 22 35 32 38 42 C43 34 50 28 58 26 Z" fill={deep} />
+        <Lit d="M54 27 C49 21 43 15 38.5 11.5 C37.5 20 38.5 28 40.5 35 C44 31 49 28.5 54 27 Z" fill="#D88E86" />
+        <path d="M41 33 C40 28 40 24 40 20 M44 31 C43 27 42 24 41.5 21" fill="none" stroke={cream} stroke-width={0.7} opacity={0.8} stroke-linecap="round" />
+        <Lit d="M74 30 C81 20 89 11 97 5 C100 3.5 102 6 102 10 C103 22 103 34 101 46 C94 38 85 32 74 30 Z" fill={fur} />
+        <Lit d="M79 30.5 C85 23 91 15.5 96.5 10.5 C98 20 98 31 97 41 C92 36 86 32 79 30.5 Z" fill="#E8A49A" />
+        <path d="M83 33 C86 29 89 26 92 23 M85 36 C88 32 91 29 94 27 M88 38 C90 35 92 33 95 31" fill="none" stroke={cream} stroke-width={0.7} opacity={0.85} stroke-linecap="round" />
+        {/* head: ginger with the tabby "M", cheek lines and pale muzzle */}
+        <g filter="url(#l3-grain)">
+          <path d={CAT_HEAD} fill={fur} />
+          <g clip-path="url(#cat-head)" fill="none" stroke-linecap="round">
+            <ellipse cx="50" cy="74" rx="18" ry="13" fill={cream} stroke="none" filter="url(#l3-soft)" />
+            <ellipse cx="70" cy="58" rx="10" ry="5" fill={cream} stroke="none" opacity={0.5} filter="url(#l3-soft)" />
+            <g stroke={stripe} filter="url(#l3-blur1)" opacity={0.75}>
+              <path d="M57 26 C58 32 59 37 59 43" stroke-width={2.6} />
+              <path d="M64 24 C64 30 64 36 63 42" stroke-width={2.6} />
+              <path d="M72 25 C71 31 69 37 67 43" stroke-width={2.6} />
+              <path d="M50 30 C51 35 53 39 55 44" stroke-width={2.2} />
+              <path d="M80 29 C78 34 75 39 72 43" stroke-width={2.2} />
+              <path d="M81 53 C87 53 94 56 100 61" stroke-width={2.4} />
+              <path d="M80 61 C86 62 92 66 97 71" stroke-width={2.2} />
+              <path d="M90 44 C94 46 98 49 102 53" stroke-width={2.2} />
+              <path d="M36 50 C35 52 34.5 55 34.5 58" stroke-width={1.8} />
+            </g>
+            <Strands cx={78} cy={46} rx={22} ry={20} n={70} len={3.5} angle={20} spread={30} color="#F6C890" width={0.7} seed={34} opacity={0.4} />
+          </g>
+          <path d={CAT_HEAD} fill="url(#l3-lit)" />
+        </g>
+        {/* almond eyes: green-gold iris, slit pupil, a sharp highlight */}
+        {[
+          { d: "M61.5 54.5 C64.5 48.5 74 46.5 79 49.5 C76 55.5 67 58 61.5 54.5 Z", px: 70.6, py: 52.4, pr: 1.25, ph: 4.2, hx: 68.4, hy: 50.6, lid: "M61 54.6 C64.4 48 74 45.8 79.6 49.4" },
+          { d: "M37 50.5 C39.5 47 45.5 47.4 50 53 C45 56 39.5 55 37 50.5 Z", px: 44.2, py: 51.6, pr: 1, ph: 3.6, hx: 42.6, hy: 50.2, lid: "M36.6 50.4 C39.4 46.2 45.6 46.6 50.4 53" },
+        ].map((e) => (
+          <g key={e.d}>
+            <path d={e.d} fill="url(#cat-iris)" />
+            <path d={e.d} fill="url(#l3-ao)" opacity={0.9} />
+            <ellipse cx={e.px} cy={e.py} rx={e.pr} ry={e.ph} fill="#120A04" />
+            <path d={e.lid} fill="none" stroke="#3A1E0C" stroke-width={0.9} stroke-linecap="round" />
+            <path d={e.d} fill="none" stroke="#5A3018" stroke-width={0.5} opacity={0.5} />
+            <circle cx={e.hx} cy={e.hy} r={1.1} fill="#fff" />
+            <circle cx={e.px + 1.8} cy={e.py + 2.2} r={0.5} fill="#fff" opacity={0.6} />
+          </g>
+        ))}
+        <path d="M80 50 C82 50.5 84 52 85 54" fill="none" stroke="#2A1608" stroke-width={0.8} opacity={0.6} stroke-linecap="round" />
+        {/* whisker pads, chin, nose and mouth */}
+        <ellipse cx="58.5" cy="69" rx="7.4" ry="5" fill="#FBE8CC" />
+        <ellipse cx="58.5" cy="69" rx="7.4" ry="5" fill="url(#l3-lit)" opacity={0.6} />
+        <ellipse cx="45.5" cy="69" rx="5.6" ry="4.6" fill="#F4DDBA" />
+        <ellipse cx="45.5" cy="69" rx="5.6" ry="4.6" fill="url(#l3-lit)" opacity={0.6} />
+        <ellipse cx="52.5" cy="76" rx="5.6" ry="3.2" fill="#EED4AC" filter="url(#l3-blur1)" />
+        <path d="M44 76 C48 79 56 79 61 76" fill="none" stroke="#7A4A28" stroke-width={2} opacity={0.25} filter="url(#l3-blur1)" />
+        {[[54.5, 67.5], [57.5, 69.5], [61, 67.5], [60.5, 71], [43, 67.6], [46, 70]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={0.55} fill="#B88A60" />)}
+        <path d="M46.6 61.4 C48 60.2 54.6 60.2 56 61.4 C55.6 63.6 52.6 65.6 51.4 65.8 C50.2 65.6 47 63.6 46.6 61.4 Z" fill="url(#cat-nose)" />
+        <ellipse cx="50" cy="61.6" rx="2" ry="0.7" fill="#fff" opacity={0.55} />
+        <path d="M51.4 65.8 L51.6 69.2 M51.6 69.2 C50.6 70.6 48.8 71 47.6 70.6 M51.6 69.2 C53 70.8 55.4 71.2 57 70.6" fill="none" stroke="#8A5034" stroke-width={0.7} stroke-linecap="round" />
+        {/* fine whiskers and brow whiskers */}
+        <g fill="none" stroke-linecap="round">
+          <path d="M62 68 C74 65 86 64 99 66 M63 70.5 C76 70 88 72 100 77 M62 73 C72 75.5 82 80 91 87 M43 67.6 C35 65 27 64 17 65 M43 69.8 C34 70 26 72 18 77 M44 72 C36 75 29 79 24 85" stroke="#5A3418" stroke-width={0.7} opacity={0.18} transform="translate(0.5 0.7)" />
+          <path d="M62 68 C74 65 86 64 99 66 M63 70.5 C76 70 88 72 100 77 M62 73 C72 75.5 82 80 91 87 M43 67.6 C35 65 27 64 17 65 M43 69.8 C34 70 26 72 18 77 M44 72 C36 75 29 79 24 85" stroke="#FFFDF6" stroke-width={0.5} opacity={0.9} />
+          <path d="M66 46 C70 40 74 36 80 34 M68 46.5 C72 42 76 39 82 38" stroke="#FFFDF6" stroke-width={0.5} opacity={0.8} />
+        </g>
       </g>
     </Svg3>
   );

@@ -1303,81 +1303,109 @@ function Carrot() {
   );
 }
 
-/** A frilly leaf fanning out from b: lettuce. */
-function ruffle(b: P, ang: number, len: number, spread: number, rnd: () => number, waves = 12, sy = 1): string {
-  const pts: P[] = [b];
-  const m = waves * 2;
-  for (let i = 0; i <= m; i++) {
-    const a = ang - spread + (2 * spread * i) / m;
-    const rr = len * (i % 2 ? 0.96 : 1.01 + (rnd() - 0.5) * 0.03) * (0.82 + 0.18 * Math.sin((Math.PI * i) / m));
-    const [dx, dy] = turn([0, -rr], a);
-    pts.push([b[0] + dx, b[1] + dy * sy]);
-  }
-  return closed(pts);
-}
-
-/** A cupped heart leaf of a lettuce: narrow at the foot, a frilly rounded top. */
-function cupLeaf(bx: number, by: number, w: number, h: number, rnd: () => number) {
-  const n = 12;
-  const top: P[] = [];
+/** A butterhead lettuce leaf from its foot b: a short stalk, then a broad round
+ * blade with a soft, wavy edge. Turned `ang` degrees clockwise from straight up
+ * and squashed by `sy` toward the foot (a leaf lying toward us looks short).
+ * Returns the outline, the shaded throat by the foot, the midrib, the fanning
+ * veins and the folds of the wavy edge (shade in the dips, light on the crests). */
+function butterLeaf(b: P, ang: number, L: number, W: number, sy: number, rnd: () => number, waves = 5, wob = 0.06) {
+  const R = L / 2, ax = W / L, lim = 154;
+  const w = (p: P): P => { const [x, y] = turn(p, ang); return [b[0] + x, b[1] + y * sy]; };
+  const at = (deg: number, k: number): P => {
+    const a = (deg * Math.PI) / 180;
+    return [Math.sin(a) * R * k * ax, -R - Math.cos(a) * R * k];
+  };
+  const p0 = rnd() * 6.28, p1 = rnd() * 6.28, p2 = rnd() * 6.28;
+  const wave = (s: number) => Math.sin(2 * Math.PI * waves * s + p0);
+  const n = waves * 5;
+  const edge: { deg: number; k: number }[] = [];
   for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    top.push([bx - w + 2 * w * u, by - h * (0.5 + 0.5 * Math.sin(Math.PI * u)) + (i % 2 ? 2 : -1.2) + (rnd() - 0.5)]);
+    const s = i / n, deg = -lim + 2 * lim * s;
+    const calm = clamp((lim - Math.abs(deg)) / 40); // no waves near the foot
+    const k = (1 + 0.07 * Math.sin(2 * Math.PI * s + p2)) * (1 + calm * (wob * wave(s) + wob * 0.4 * Math.sin(2 * Math.PI * waves * 2.6 * s + p1) + (rnd() - 0.5) * wob * 0.5));
+    edge.push({ deg, k });
   }
-  const pts: P[] = [[bx + w * 0.3, by], [bx + w * 0.92, by - h * 0.25], ...top.reverse(), [bx - w * 0.92, by - h * 0.25], [bx - w * 0.3, by]];
-  return { d: closed(pts), rim: smooth(top) };
+  const outline = (q: number): P[] => [[0, 0], [W * 0.07, -L * 0.05], ...edge.map((e) => at(e.deg, e.k * q)).reverse(), [-W * 0.07, -L * 0.05]];
+  const d = closed(outline(1).map(w));
+  const throat = closed(outline(1).map(([x, y]) => w([x * 0.55, y * 0.42])));
+  const mid = ribbonF(w([0, 0]), w([0, -R]), w(at(0, 0.82)), (t) => Math.max(0.5, W * 0.09 * (1 - t) ** 1.3), 10);
+  let veins = "";
+  for (const deg of [-112, -74, -38, 38, 74, 112]) {
+    const s: P = [0, -R * (0.14 + 0.46 * (1 - Math.abs(deg) / 120))];
+    const e = at(deg, 0.92);
+    const c: P = [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2 - R * 0.16];
+    veins += `M${pt(w(s))} Q${pt(w(c))} ${pt(w(e))}`;
+    const m = qAt(s, c, e, 0.5), side = Math.sign(deg) * (rnd() < 0.5 ? 1 : -1);
+    veins += `M${pt(w(m))} Q${pt(w(at(deg + side * 8, 0.72)))} ${pt(w(at(deg + side * 16, 0.9)))}`;
+  }
+  // a dip of the edge throws a soft fold inward, a crest catches the light
+  let dark = "", light = "";
+  for (let j = -waves; j <= waves; j++) {
+    for (const [ph, crest] of [[1.5 * Math.PI, false], [0.5 * Math.PI, true]] as [number, boolean][]) {
+      const s = ((ph - p0) / (2 * Math.PI) + j) / waves;
+      if (s < 0.08 || s > 0.92) continue;
+      const deg = -lim + 2 * lim * s;
+      const k = edge[Math.round(s * n)].k;
+      const seg = `M${pt(w(at(deg, k * 1.02)))} Q${pt(w(at(deg * 0.96, k * 0.8)))} ${pt(w(at(deg * 0.9, k * 0.56)))}`;
+      if (crest) light += seg; else dark += seg;
+    }
+  }
+  return { d, throat, mid, veins, dark, light };
 }
 
+// A Swiss butterhead lettuce (Kopfsalat): loose, soft leaves opening like a
+// rosette, darker and wavy outside, pale yellow-green in the heart.
 function Lettuce() {
   const rnd = rng(131);
-  const outer = (key: string, b: P, a: number, len: number, spread: number, col: string, sy = 1) => {
-    const d = ruffle(b, a, len, spread, rnd, 9, sy);
-    const [tx, ty] = turn([0, -len * 0.82], a);
-    const tip: P = [b[0] + tx, b[1] + ty * sy];
-    const midrib = ribbonF(b, [(b[0] + tip[0]) / 2, (b[1] + tip[1]) / 2], tip, (t) => 6 * (1 - t) + 0.6, 8);
+  type Opt = { waves?: number; wob?: number; vein?: number; deep?: number };
+  const leafG = (key: string, b: P, a: number, L: number, W: number, sy: number, col: string, o: Opt = {}) => {
+    const { d, throat, mid, veins, dark, light } = butterLeaf(b, a, L, W, sy, rnd, o.waves ?? 7, o.wob ?? 0.085);
+    const vein = o.vein ?? 0.24, id = `lettuce-${key}`;
     return (
       <g key={key}>
-        <path d={d} fill="#000" opacity={0.22} transform="translate(1.5 3)" filter="url(#l3-soft)" />
+        <clipPath id={id}><path d={d} /></clipPath>
+        <path d={d} fill="#1A3A0E" opacity={0.3} transform="translate(1.5 3)" filter="url(#l3-soft)" />
         <path d={d} fill={col} />
         <path d={d} fill="url(#l3-lit)" />
-        <path d={midrib} fill="#EAF6C8" opacity={0.5} />
-        {[-1, 1].map((s) => {
-          const [ux, uy] = turn([0, -len * 0.6], a + s * spread * 0.55);
-          return <path key={s} d={`M${pt(b)} Q${r1(b[0] + ux * 0.5 + tx * 0.2)} ${r1(b[1] + (uy * 0.5 + ty * 0.2) * sy)} ${r1(b[0] + ux)} ${r1(b[1] + uy * sy)}`} stroke="#EAF6C8" stroke-width={1.1} opacity={0.35} fill="none" />;
-        })}
-      </g>
-    );
-  };
-  const cup = (key: string, bx: number, by: number, w: number, h: number, col: string) => {
-    const { d, rim } = cupLeaf(bx, by, w, h, rnd);
-    return (
-      <g key={key}>
-        <path d={d} fill="#000" opacity={0.25} transform="translate(1.5 2.5)" filter="url(#l3-soft)" />
-        <path d={d} fill={col} />
-        <path d={d} fill="url(#l3-lit)" />
-        {[-0.5, 0, 0.5].map((u) => <path key={u} d={`M${bx} ${by} Q${r1(bx + u * w * 0.5)} ${r1(by - h * 0.5)} ${r1(bx + u * w * 0.8)} ${r1(by - h * 0.85)}`} stroke="#F4FBD8" stroke-width={1} opacity={0.4} fill="none" />)}
-        <path d={rim} fill="none" stroke="#F0F9C8" stroke-width={1.4} opacity={0.55} />
+        <g clip-path={`url(#${id})`} fill="none" stroke-linecap="round">
+          <path d={throat} fill="#143A0C" opacity={o.deep ?? 0.35} filter="url(#l3-soft)" />
+          <path d={dark} stroke="#1E4A12" stroke-width={4} opacity={0.22} filter="url(#l3-soft)" />
+          <path d={light} stroke="#F4FBC8" stroke-width={3.2} opacity={0.3} filter="url(#l3-soft)" />
+          <path d={veins} stroke="#EEF8CC" stroke-width={0.7} opacity={vein} />
+          <path d={mid} fill="#F0F8D2" opacity={vein + 0.2} />
+        </g>
       </g>
     );
   };
   return (
     <Svg3>
       <defs><L3Defs /></defs>
-      <Soil cx={100} cy={178} rx={58} ry={8} seed={132} />
-      {/* outer leaves: at the back, then spreading in front */}
-      {outer("b1", [98, 160], -64, 64, 38, "#4A9232")}
-      {outer("b2", [102, 160], 64, 64, 38, "#3E852C")}
-      {outer("f1", [94, 166], -102, 64, 36, "#58A03A", 0.75)}
-      {outer("f2", [106, 166], 102, 64, 36, "#4A9232", 0.75)}
-      {outer("f3", [96, 168], -150, 50, 36, "#62A840", 0.5)}
-      {outer("f4", [104, 168], 150, 50, 36, "#52983A", 0.5)}
-      {/* the heart: cupped leaves, palest inside */}
-      {cup("h1", 100, 160, 42, 84, "#8EC24E")}
-      {cup("h2", 80, 162, 30, 72, "#9ACB55")}
-      {cup("h3", 120, 162, 30, 70, "#86BC48")}
-      {cup("h4", 100, 164, 32, 62, "#C2E07A")}
-      {cup("h5", 85, 170, 30, 50, "#ADD666")}
-      {cup("h6", 115, 170, 30, 48, "#9ECC5A")}
+      <Soil cx={100} cy={180} rx={84} ry={9} seed={132} crumbs={50} />
+      {/* outer leaves rising at the back */}
+      {leafG("b1", [95, 160], -72, 74, 66, 0.78, "#448C2E")}
+      {leafG("b2", [105, 160], 74, 76, 66, 0.78, "#3D852A")}
+      {leafG("b3", [97, 158], -36, 80, 70, 0.88, "#4E9A36")}
+      {leafG("b4", [103, 158], 34, 80, 70, 0.88, "#479232")}
+      {leafG("b5", [100, 158], -2, 82, 72, 0.96, "#55A03A")}
+      {/* outer leaves spreading to the sides, lying on the soil */}
+      {leafG("s1", [94, 162], -104, 76, 68, 0.5, "#3E8A2C")}
+      {leafG("s2", [106, 162], 106, 76, 68, 0.5, "#357E26")}
+      {/* the middle ring, lighter and more upright */}
+      {leafG("m1", [95, 162], -58, 60, 56, 0.86, "#7CBC4A", { vein: 0.28, waves: 6, wob: 0.075 })}
+      {leafG("m2", [105, 162], 54, 62, 58, 0.86, "#70B445", { vein: 0.28, waves: 6, wob: 0.075 })}
+      {leafG("m3", [98, 161], -20, 64, 58, 0.94, "#8AC653", { vein: 0.28, waves: 6, wob: 0.075 })}
+      {leafG("m4", [102, 161], 26, 66, 60, 0.94, "#80C04E", { vein: 0.28, waves: 6, wob: 0.075 })}
+      {/* the heart: small cupped leaves, pale yellow-green, opening apart */}
+      {leafG("h1", [94, 162], -34, 46, 42, 1, "#A2CE5E", { waves: 4, wob: 0.06, vein: 0.3, deep: 0.25 })}
+      {leafG("h2", [106, 162], 36, 46, 42, 1, "#98C858", { waves: 4, wob: 0.06, vein: 0.3, deep: 0.25 })}
+      <ellipse cx="100" cy="136" rx="11" ry="13" fill="#1E4A10" opacity={0.4} filter="url(#l3-soft)" />
+      {leafG("h3", [98, 163], -14, 36, 30, 1, "#C2DE7C", { waves: 3, wob: 0.06, vein: 0.28, deep: 0.2 })}
+      {leafG("h4", [103, 163], 16, 34, 28, 1, "#B6D872", { waves: 3, wob: 0.06, vein: 0.28, deep: 0.2 })}
+      {leafG("h5", [100, 164], 2, 22, 20, 1, "#DDEC9E", { waves: 3, wob: 0.05, vein: 0.2, deep: 0.15 })}
+      {/* front leaves, bent down toward us */}
+      {leafG("f1", [94, 164], -146, 46, 56, 0.36, "#4E9A36", { vein: 0.18, waves: 6, wob: 0.08 })}
+      {leafG("f2", [106, 164], 144, 46, 56, 0.36, "#468F30", { vein: 0.18, waves: 6, wob: 0.08 })}
+      {leafG("f3", [100, 164], 178, 42, 58, 0.3, "#58A03C", { vein: 0.18, waves: 6, wob: 0.08 })}
     </Svg3>
   );
 }

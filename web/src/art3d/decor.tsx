@@ -249,76 +249,113 @@ function Stone() {
 }
 
 // ---------------------------------------------------------------------------
-// Mailbox: a round-topped letterbox on a wooden post, red flag up
+// Mailbox: a Swiss freestanding garden letterbox, post yellow, on a metal post,
+// with a rounded lid, a letter slot with a flap, a blank nameplate, a lock and
+// the open newspaper compartment (Zeitungsfach) underneath
 // ---------------------------------------------------------------------------
-const MB_FRONT = "M34 104 L34 61 A15 23 0 0 1 64 61 L64 104 Z";
-const MB_DOOR = "M37.5 101 L37.5 61.5 A11.5 19.5 0 0 1 60.5 61.5 L60.5 101 Z";
-const MB_SIDE = "M49 38 L149 38 A15 23 0 0 1 164 61 L164 104 L64 104 L64 61 A15 23 0 0 0 49 38 Z";
+// Box front x 40..128, depth (18, -12) toward the back right.
+const MB_LID_TOP = "M37 50 L131 50 Q140 33 149 38 L55 38 Q46 33 37 50 Z";
+const MB_LID_SIDE = "M131 50 Q140 33 149 38 L149 45 L131 57 Z";
+const MB_LID_FRONT = "M37 50 L131 50 L131 57 L37 57 Z";
+const MB_FRONT = "M40 57 L128 57 L128 104 L40 104 Z";
+const MB_SIDE = "M128 57 L146 45 L146 92 L128 104 Z";
+const MB_NP_FRONT = "M40 105 L128 105 L128 124 L40 124 Z";
+const MB_NP_SIDE = "M128 105 L146 93 L146 112 L128 124 Z";
+const MB_NP_HOLE = "M47 108.5 L121 108.5 C122.5 108.5 123 109 123 110.5 L123 121 L45 121 L45 110.5 C45 109 45.5 108.5 47 108.5 Z";
+const MB_SLOT = "M57 61 L111 61 C113 61 114 62 114 64 L114 71 C114 73 113 74 111 74 L57 74 C55 74 54 73 54 71 L54 64 C54 62 55 61 57 61 Z";
 
 function Mailbox({ winter }: { winter: boolean }) {
   return (
     <Svg3>
       <defs>
         <L3Defs />
-        <clipPath id="mailbox-sideclip"><path d={MB_SIDE} /></clipPath>
-        <linearGradient id="mailbox-side" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#3E70BE" /><stop offset="0.1" stop-color="#7EAAEB" /><stop offset="0.24" stop-color="#3F74C6" />
-          <stop offset="0.6" stop-color="#2A5BA6" /><stop offset="0.88" stop-color="#1D4482" /><stop offset="1" stop-color="#163768" />
+        {/* post yellow: warm gradients that run toward orange, so the shared
+            light's shading turns them amber rather than olive */}
+        <linearGradient id="mailbox-front" x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0" stop-color="#FFE45A" /><stop offset="0.45" stop-color="#FFCC00" /><stop offset="1" stop-color="#FFA800" />
         </linearGradient>
-        <linearGradient id="mailbox-flag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A5A" /><stop offset="0.4" stop-color="#E2261C" /><stop offset="1" stop-color="#9C150F" /></linearGradient>
+        <linearGradient id="mailbox-side" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFB400" /><stop offset="1" stop-color="#E08600" />
+        </linearGradient>
+        <linearGradient id="mailbox-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFF0A0" /><stop offset="0.6" stop-color="#FFD83A" /><stop offset="1" stop-color="#FFBC00" />
+        </linearGradient>
+        <linearGradient id="mailbox-hole" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0E0B05" /><stop offset="0.55" stop-color="#2A2210" /><stop offset="1" stop-color="#5A4A22" />
+        </linearGradient>
+        <radialGradient id="mailbox-chrome" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stop-color="#FFFFFF" /><stop offset="0.45" stop-color="#C9CDD3" /><stop offset="1" stop-color="#6C7178" />
+        </radialGradient>
+        <linearGradient id="mailbox-plate" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E9ECEF" /><stop offset="0.5" stop-color="#C3C8CE" /><stop offset="1" stop-color="#9097A0" />
+        </linearGradient>
       </defs>
-      <Shadow cx={100} cy={181} rx={30} ry={4} opacity={0.4} />
-      <Shadow cx={118} cy={182} rx={58} ry={4} opacity={0.18} />
-      {/* post: lit front face, shaded side face */}
-      <g filter="url(#l3-grain)">
-        <Lit d="M88 108 L104 108 L104 182 L88 182 Z" fill="#8E5E34" lit="l3-litx" />
-        <Lit d="M104 108 L110 105 L110 179 L104 182 Z" fill="#5E3B1E" lit="l3-litx" />
-        {/* angled brace */}
-        <path d="M90 146 L64 110" stroke="#6E4524" stroke-width={7} stroke-linecap="square" />
-        <path d="M89 144.5 L63.5 109.5" stroke="#A4703F" stroke-width={3} stroke-linecap="square" />
-        {/* board the box sits on */}
-        <Lit d="M44 104 L168 104 L168 112 L44 112 Z" fill="#9A6A3C" lit="l3-lity" />
-        <path d="M168 104 L172 101 L172 109 L168 112 Z" fill="#5E3B1E" />
+      {/* drawn on a 93-centred layout, then enlarged a little and centred */}
+      <g transform="translate(-2.3 -18.1) scale(1.1)">
+        <Shadow cx={116} cy={181} rx={46} ry={4} opacity={0.2} />
+        <Shadow cx={90} cy={180} rx={19} ry={3.2} opacity={0.45} />
+        {/* metal post on a square foot plate */}
+        <Lit d="M74 178 L99 178 L104.5 174.5 L79.5 174.5 Z" fill="#5A5F66" lit="l3-lity" />
+        <Lit d="M74 178 L99 178 L99 181 L74 181 Z" fill="#3A3E44" lit="l3-lity" />
+        <path d="M99 178 L104.5 174.5 L104.5 177.5 L99 181 Z" fill="#25282C" />
+        <Lit d="M80 124 L93 124 L93 177 L80 177 Z" fill="#474C53" lit="l3-litx" />
+        <Lit d="M93 124 L98.5 120.5 L98.5 173.5 L93 177 Z" fill="#2C3035" lit="l3-litx" />
+        <path d="M81.4 125 L81.4 176" stroke="#fff" stroke-width={1} opacity={0.25} />
+        <path d="M78 126 L101 126" stroke="#000" stroke-width={5} opacity={0.45} filter="url(#l3-blur1)" />
+        {/* newspaper compartment: open at the front, a folded paper inside */}
+        <Lit d={MB_NP_SIDE} fill="url(#mailbox-side)" lit="l3-litx" />
+        <Lit d={MB_NP_FRONT} fill="url(#mailbox-front)" lit="l3-lity" />
+        <path d={MB_NP_HOLE} fill="url(#mailbox-hole)" />
+        <path d="M45 110.5 L123 110.5" stroke="#000" stroke-width={3} opacity={0.5} filter="url(#l3-blur1)" />
+        <path d="M53 118 L111 118 L115.5 115 L57.5 115 Z" fill="#E9E4D8" />
+        <Lit d="M52 118 L111 118 L111 121 L52 121 Z" fill="#D2CBBB" lit="l3-lity" />
+        <path d="M57.5 115.5 L115 115.5" stroke="#fff" stroke-width={0.8} opacity={0.8} />
+        <path d="M45 121 L123 121" stroke="#FFE680" stroke-width={0.9} opacity={0.7} />
+        {/* the letter box: side, front */}
+        <Lit d={MB_SIDE} fill="url(#mailbox-side)" lit="l3-litx" />
+        <Lit d={MB_FRONT} fill="url(#mailbox-front)" />
+        <path d="M40 104.4 L128 104.4 L146 92.4" fill="none" stroke="#5E4300" stroke-width={1.4} opacity={0.6} />
+        <path d="M40 105.6 L128 105.6" stroke="#FFE27A" stroke-width={0.8} opacity={0.6} />
+        {/* soft shadow of the lid on the box */}
+        <path d="M40 59 L128 59 L146 47" fill="none" stroke="#000" stroke-width={4} opacity={0.3} filter="url(#l3-blur1)" />
+        {/* letter slot with its hinged flap, slightly open */}
+        <path d={MB_SLOT} fill="#E0A000" />
+        <path d="M55 62.2 L113 62.2 M55.2 62 L55.2 73" stroke="#7A5600" stroke-width={1.4} opacity={0.55} />
+        <path d="M55 73.4 L113 73.4 M113.4 62 L113.4 73" stroke="#FFEB99" stroke-width={0.9} opacity={0.85} />
+        <path d="M58 68 L110 68 L110 72 L58 72 Z" fill="#1C1606" />
+        <Lit d="M58 63.5 L110 63.5 L110.6 68.6 L57.4 68.6 Z" fill="url(#mailbox-top)" lit="l3-lity" />
+        <path d="M58 64.3 L110 64.3" stroke="#fff" stroke-width={1} opacity={0.65} />
+        <path d="M58 69.4 L110 69.4" stroke="#000" stroke-width={1.6} opacity={0.5} filter="url(#l3-blur1)" />
+        {/* door seam */}
+        <path d="M47 99 L47 79 L121 79" fill="none" stroke="#8A6200" stroke-width={1.2} opacity={0.5} />
+        <path d="M47.6 99.4 L121.4 99.4 L121.4 79.6" fill="none" stroke="#FFEB99" stroke-width={0.9} opacity={0.8} />
+        {/* blank nameplate in a little frame */}
+        <path d="M69 84 L100 84 L100 94 L69 94 Z" fill="#7A5600" opacity={0.45} transform="translate(0.8 1)" filter="url(#l3-blur1)" />
+        <rect x="68" y="83" width="32" height="10" rx="1.5" fill="url(#mailbox-plate)" />
+        <rect x="69.6" y="84.5" width="28.8" height="7" rx="0.8" fill="#FBFAF6" />
+        <path d="M70 85.1 L98 85.1" stroke="#9AA0A8" stroke-width={0.8} opacity={0.6} />
+        <path d="M72 86.4 L84 86.4" stroke="#fff" stroke-width={1.2} opacity={0.9} />
+        {/* lock */}
+        <circle cx="112" cy="89" r="3.8" fill="#8C6600" opacity={0.55} transform="translate(0.8 0.8)" filter="url(#l3-blur1)" />
+        <circle cx="112" cy="89" r="3.4" fill="url(#mailbox-chrome)" />
+        <path d="M112 87.4 L112 90.6" stroke="#2E3135" stroke-width={1} stroke-linecap="round" />
+        {/* gloss on the front panel */}
+        <path d="M44 66 C44 61.5 45.5 60.5 49 60.5" fill="none" stroke="#fff" stroke-width={1.6} opacity={0.55} stroke-linecap="round" />
+        <path d="M43.5 78 L43.5 100" stroke="#fff" stroke-width={2.4} opacity={0.2} stroke-linecap="round" filter="url(#l3-blur1)" />
+        {/* rounded lid: side, top, front edge */}
+        <Lit d={MB_LID_SIDE} fill="url(#mailbox-side)" lit="l3-litx" />
+        <Lit d={MB_LID_TOP} fill="url(#mailbox-top)" lit="l3-lit" />
+        <Lit d={MB_LID_FRONT} fill="url(#mailbox-front)" lit="l3-lity" />
+        <path d="M38 51 L130 51" stroke="#FFF4C0" stroke-width={1.4} opacity={0.9} stroke-linecap="round" />
+        <path d="M52 42.5 Q90 40.5 132 40.5" fill="none" stroke="#fff" stroke-width={3} opacity={0.5} stroke-linecap="round" filter="url(#l3-blur1)" />
+        {winter && (
+          <g>
+            <path d="M35 52 C32 46 37 37 49 34 C55 30 62 29 68 30 L142 29.5 C150 28.5 155 33 151 38 L133 51 C131 54 128 53 126 52 C114 54 100 51 88 53 C74 51 60 54 50 52 C44 55 38 56 35 52 Z" fill="url(#l3-snow)" />
+            <path d="M44 53 C44 57.5 48 57.5 48 53 Z M75 52.5 C75 58 80 58 80 52.5 Z M110 52.5 C110 56 114 56 114 52.5 Z" fill="#F4F9FC" />
+            <path d="M74 176 C76 172 86 171 94 172 C100 171 105 172 106 174 L99 178 L74 178 Z" fill="url(#l3-snow)" />
+          </g>
+        )}
       </g>
-      <path d="M90 113 L104 113" stroke="#000" stroke-width={3} opacity={0.3} filter="url(#l3-blur1)" />
-      {/* the box: barrel top, long side, front door */}
-      <path d="M50 104 L164 104" stroke="#000" stroke-width={3} opacity={0.35} filter="url(#l3-blur1)" />
-      <path d={MB_SIDE} fill="url(#mailbox-side)" />
-      <g clip-path="url(#mailbox-sideclip)">
-        <path d="M60 44 L156 44" stroke="#fff" stroke-width={3} opacity={0.55} stroke-linecap="round" filter="url(#l3-blur1)" />
-        <path d="M136 30 L190 30 L190 110 L150 110 Z" fill="#000" opacity={0.12} filter="url(#l3-soft)" />
-        {/* pressed ribs */}
-        {[70, 86].map((y) => (
-          <g key={y}><path d={`M66 ${y} L162 ${y}`} stroke="#14315E" stroke-width={1.2} opacity={0.5} /><path d={`M66 ${y + 1.2} L162 ${y + 1.2}`} stroke="#8DB4EE" stroke-width={0.8} opacity={0.45} /></g>
-        ))}
-        {/* flag's soft shadow on the side */}
-        <path d="M148 22 L170 22 L170 38 L154 38 L154 86 L149 86 Z" fill="#000" opacity={0.25} transform="translate(3 4)" filter="url(#l3-blur1)" />
-      </g>
-      <Lit d={MB_FRONT} fill="#4A80D2" />
-      <path d={MB_DOOR} fill="#3266B4" />
-      <path d={MB_DOOR} fill="url(#l3-lit)" />
-      <path d="M38.5 98 L38.5 61.5 A10.5 18.5 0 0 1 49 43" fill="none" stroke="#9CC0F2" stroke-width={1} opacity={0.6} />
-      {/* name label and latch */}
-      <rect x="42" y="66" width="14" height="7" rx="1" fill="#F7F5EF" />
-      <path d="M44 69 h8 M44 71 h6" stroke="#8A8F99" stroke-width={0.7} />
-      <rect x="45" y="91" width="8" height="4" rx="1.5" fill="#D6D9DE" />
-      <rect x="45" y="91" width="8" height="1.4" rx="0.7" fill="#fff" opacity={0.8} />
-      <path d="M40 46 C42 42 46 40 50 40" fill="none" stroke="#fff" stroke-width={1.6} opacity={0.6} stroke-linecap="round" filter="url(#l3-blur1)" />
-      {/* red flag, raised */}
-      <path d="M145 22 L149 22 L149 84 L145 84 Z" fill="url(#mailbox-flag)" />
-      <path d="M145 22 L146.2 22 L146.2 84 L145 84 Z" fill="#fff" opacity={0.35} />
-      <Lit d="M145 16 L170 16 C171 16 172 17 172 18 L172 30 C172 31 171 32 170 32 L149 32 L149 22 L145 22 Z" fill="url(#mailbox-flag)" />
-      <path d="M148 18.5 L168 18.5" stroke="#fff" stroke-width={1.3} opacity={0.6} stroke-linecap="round" filter="url(#l3-blur1)" />
-      <circle cx="147" cy="80" r="3.4" fill="#B9BEC6" />
-      <circle cx="146.2" cy="79.2" r="1.3" fill="#fff" opacity={0.8} />
-      {winter && (
-        <g>
-          <path d="M40 44 C38 34 48 28 60 29 L150 29 C160 28 168 33 167 42 C164 46 158 44 152 41 C122 43 92 40 62 42 C54 45 44 48 40 44 Z" fill="url(#l3-snow)" />
-          <path d="M144 16 C146 11 154 10 160 12 C166 10 172 12 173 17 C168 18 154 18 144 17 Z" fill="url(#l3-snow)" />
-          <path d="M42 104 C46 99 58 100 64 102 L170 102 C173 100 175 103 172 106 L44 106 Z" fill="url(#l3-snow)" />
-          <path d="M87 108 C88 104 100 103 106 104 C110 103 112 106 110 108 Z" fill="url(#l3-snow)" />
-        </g>
-      )}
     </Svg3>
   );
 }
@@ -959,54 +996,149 @@ function Sled() {
 }
 
 // ---------------------------------------------------------------------------
-// Carousel: a small merry-go-round with striped roof and prancing horses
+// Carousel: a fairground merry-go-round with a striped scalloped canopy and
+// three painted galloping horses, each on its brass pole
 // ---------------------------------------------------------------------------
-function Horse({ x, y, s, saddle, mane }: { x: number; y: number; s: number; saddle: string; mane: string }) {
-  const white = "#F7F2E8", far = "#D8CFC0";
-  const leg = (d: string, c: string) => (
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d={d} stroke={c === far ? "#B7AC9A" : "#CFC4B2"} stroke-width={5.4} />
-      <path d={d} stroke={c} stroke-width={3.6} transform="translate(-0.5 -0.5)" />
-    </g>
-  );
+/** A smooth path through the points (Catmull-Rom curves). */
+function cgSmooth(pts: Pt[], closed = true): string {
+  const n = pts.length;
+  const p = (i: number) => (closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]);
+  let d = `M${r1(pts[0][0])} ${r1(pts[0][1])}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const [a, b, c, e] = [p(i - 1), p(i), p(i + 1), p(i + 2)];
+    d += ` C${r1(b[0] + (c[0] - a[0]) / 6)} ${r1(b[1] + (c[1] - a[1]) / 6)} ${r1(c[0] - (e[0] - b[0]) / 6)} ${r1(c[1] - (e[1] - b[1]) / 6)} ${r1(c[0])} ${r1(c[1])}`;
+  }
+  return closed ? d + " Z" : d;
+}
+/** A tapered, smoothly bent limb through joints [x, y, width]. */
+function cgLimb(j: [number, number, number][]): string {
+  const L: Pt[] = [], R: Pt[] = [];
+  j.forEach(([x, y, w], i) => {
+    const a = j[Math.max(0, i - 1)], b = j[Math.min(j.length - 1, i + 1)];
+    const m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / m, ny = (b[0] - a[0]) / m;
+    L.push([x + (nx * w) / 2, y + (ny * w) / 2]);
+    R.push([x - (nx * w) / 2, y - (ny * w) / 2]);
+  });
+  return cgSmooth([...L, ...R.reverse()]);
+}
+
+type CgLeg = { j: [number, number, number][]; hoof: Pt };
+// The horse faces left, the pole runs through x = 0 (front of the saddle).
+// Pose: a carousel "jumper", forelegs tucked, hind legs stretched back.
+const CG_LEGS: { farHind: CgLeg; farFore: CgLeg; nearHind: CgLeg; nearFore: CgLeg } = {
+  farHind: { j: [[14, -2, 13], [12, 9, 8.5], [19, 17, 5], [27, 20, 3.8]], hoof: [31, 21] },
+  farFore: { j: [[-13, 0, 10], [-15, 9, 6.5], [-24, 11, 5], [-18, 18, 3.8]], hoof: [-19, 22] },
+  nearHind: { j: [[18, -2, 14], [18, 8, 9], [26, 14, 5.2], [35, 14, 3.8]], hoof: [39, 13.6] },
+  nearFore: { j: [[-16, -1, 11], [-19, 8, 7], [-29, 5, 5.2], [-24, 14, 3.8]], hoof: [-26, 18] },
+};
+const CG_BODY: Pt[] = [
+  [27, -7], [17, -11], [6, -10.5], [-4, -10.5], [-10, -13.5],
+  [-15, -20], [-19, -28], [-23, -36], [-26, -40],
+  [-30.5, -40], [-35.5, -36.5], [-40.5, -31], [-43.5, -26.5], [-44.5, -22.5], [-42.5, -19.5], [-38.5, -19],
+  [-33.5, -21.5], [-29, -24.5],
+  [-25.5, -19], [-23.5, -10], [-21.5, -1],
+  [-17, 5], [-8, 8.5], [4, 9.5], [15, 8], [23, 4],
+  [28.5, -1], [29, -5],
+];
+const CG_CREST: Pt[] = [[-27, -41], [-23.5, -35.5], [-20.5, -29.5], [-17.5, -23.5], [-14, -18], [-9.5, -14], [-4, -11.5]];
+const CG_MANE = cgSmooth([
+  ...CG_CREST.map(([x, y], i) => { const o = i === 0 ? 1 : i % 2 ? 3.4 : 6; return [x + 0.87 * o, y - 0.49 * o] as Pt; }),
+  ...CG_CREST.map(([x, y], i) => { const o = i === 0 ? 1.5 : i % 2 ? 2 : 4.2; return [x - 0.87 * o, y + 0.49 * o] as Pt; }).reverse(),
+]);
+const CG_TAIL = cgSmooth([[25, -7], [31, -10.5], [38, -9], [42.5, -3], [43.5, 5], [41, 13], [37, 19], [37.5, 11], [35.5, 4], [31.5, -1], [26, -2]]);
+const CG_EAR = "M-27.5 -38.5 C-29 -42 -28.5 -46.5 -26.5 -49 C-24 -46 -23 -42 -24 -38 Z";
+
+function CarouselHorse({ x, y, s, cloth, trim, far }: { x: number; y: number; s: number; cloth: string; trim: string; far?: boolean }) {
+  const white = "#F8F2E4", shade = "#D9CDB6", mane = "#E3A93A", hoofC = "#C8962E";
+  const leg = (l: CgLeg, fill: string) => {
+    const end = l.j[l.j.length - 1];
+    return (
+      <g>
+        <Lit d={cgLimb(l.j)} fill={fill} lit="l3-litx" />
+        <Lit d={cgLimb([[end[0], end[1], end[2] + 0.2], [l.hoof[0], l.hoof[1], end[2] + 0.5]])} fill={hoofC} />
+      </g>
+    );
+  };
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      {leg("M-10 8 L-18 18 L-12 25", far)}
-      {leg("M12 9 L16 21 L26 27", far)}
-      <Lit d="M25 -6 C33 -10 41 -4 41 6 C41 12 38 18 35 21 C34 13 30 7 24 4 Z" fill={mane} />
-      <Lit d="M-20 -6 C-18 -15 -4 -17 8 -15 C20 -13 27 -7 26 2 C25 10 16 13 4 13 C-8 13 -18 9 -20 0 Z" fill={white} />
-      <Lit d="M-21 -2 C-23 -16 -21 -28 -15 -38 L-4 -36 C-4 -26 -2 -18 5 -12 Z" fill={white} />
-      <Lit d="M-16 -45 C-22 -45 -31 -38 -37 -31 C-40 -27 -38 -23 -33 -23 C-27 -24 -21 -27 -16 -31 C-10 -35 -9 -43 -16 -45 Z" fill={white} />
-      <path d="M-13 -44 L-10 -51 L-7 -42 Z" fill={white} />
-      <Lit d="M-16 -47 C-8 -46 -2 -40 0 -32 C1 -24 4 -18 9 -13 L4 -12 C0 -17 -3 -24 -5 -31 C-7 -38 -11 -43 -16 -47 Z" fill={mane} />
-      <path d="M-15 -46 C-19 -45 -22 -43 -22 -40" fill="none" stroke={mane} stroke-width={2.4} stroke-linecap="round" />
-      <path d="M-34 -28 C-29 -30 -23 -32 -19 -37 M-19 -37 L-14 -30" fill="none" stroke="#C81E35" stroke-width={1.2} />
-      <circle cx="-23" cy="-37" r="1.5" fill="#1E1410" />
-      <circle cx="-35" cy="-27" r="0.8" fill="#6A5A4A" />
-      <Lit d="M-9 -14 L12 -14 L10 3 L-7 3 Z" fill={saddle} />
-      <path d="M-7 2 L10 2" stroke="#F2C14E" stroke-width={1.4} />
-      <Lit d="M-9 -15 C-8 -21 9 -22 12 -15 C9 -12 -6 -12 -9 -15 Z" fill="#7A3A1A" />
-      {leg("M-15 7 L-27 12 L-24 22", white)}
-      {leg("M17 8 L23 18 L34 22", white)}
-      {[[-24, 22], [34, 22]].map(([hx, hy]) => <circle key={hx} cx={hx} cy={hy} r={2.4} fill="#C99A2E" />)}
-      <path d="M-14 -10 C-6 -14 6 -15 16 -12" fill="none" stroke="#fff" stroke-width={2} opacity={0.6} stroke-linecap="round" />
+    <g transform={`translate(${x} ${y}) scale(${s}) rotate(-7)`} filter={far ? "url(#carousel-far)" : undefined}>
+      {leg(CG_LEGS.farHind, shade)}
+      {leg(CG_LEGS.farFore, shade)}
+      <Lit d={CG_TAIL} fill={mane} />
+      <path d="M30 -6 C36 -6 40 0 39.5 10 M34 -3 C37 1 38 6 37.6 13" fill="none" stroke="#A86F1C" stroke-width={0.9} opacity={0.6} stroke-linecap="round" />
+      {leg(CG_LEGS.nearHind, white)}
+      {leg(CG_LEGS.nearFore, white)}
+      {/* body, neck and head in one piece */}
+      {/* the shared light at part strength: at full strength the white goes grey */}
+      <path d={cgSmooth(CG_BODY)} fill={white} />
+      <path d={cgSmooth(CG_BODY)} fill="url(#l3-lit)" opacity={0.5} />
+      <path d="M-18 -6 C-14 0 -12 4 -13 7 M16 -6 C20 -2 22 2 22 5" fill="none" stroke="#B9AB90" stroke-width={2.2} opacity={0.45} stroke-linecap="round" filter="url(#l3-blur1)" />
+      <path d="M-30 -36 C-34 -33 -38 -29 -41 -25" fill="none" stroke="#fff" stroke-width={2} opacity={0.8} stroke-linecap="round" filter="url(#l3-blur1)" />
+      {/* ear, mane, forelock */}
+      <Lit d={CG_EAR} fill={white} />
+      <path d="M-26.5 -39.5 C-27.4 -42 -27 -45 -26.3 -46.4" fill="none" stroke="#C9A99A" stroke-width={1} stroke-linecap="round" />
+      <Lit d={CG_MANE} fill={mane} />
+      <path d="M-23 -37 C-20 -32 -17 -25 -12 -18 C-9 -15 -6 -13 -2 -12" fill="none" stroke="#A86F1C" stroke-width={0.8} opacity={0.6} />
+      <Lit d="M-28 -40 C-31 -41 -33.5 -39 -34 -35.5 C-32 -36.5 -30 -37 -28.5 -36.5 Z" fill={mane} />
+      {/* eye, nostril, mouth */}
+      <ellipse cx="-31.5" cy="-31.5" rx="2" ry="1.6" fill="#2A1C14" transform="rotate(-30 -31.5 -31.5)" />
+      <circle cx="-32.1" cy="-32.1" r="0.6" fill="#fff" />
+      <path d="M-33.6 -33.6 C-32 -34.6 -30 -34.2 -29.2 -33" fill="none" stroke="#6E5A4A" stroke-width={0.6} />
+      <ellipse cx="-42" cy="-24" rx="1.2" ry="0.8" fill="#7A6052" transform="rotate(-40 -42 -24)" />
+      <path d="M-43.5 -20.6 C-42 -20 -40.5 -20.2 -39.5 -21" fill="none" stroke="#9C8574" stroke-width={0.6} />
+      {/* bridle and reins */}
+      <g fill="none" stroke={trim} stroke-width={1.5} stroke-linecap="round">
+        <path d="M-41.6 -29.2 L-36.2 -20.4" />
+        <path d="M-38.8 -24.8 L-27.4 -37" />
+        <path d="M-27.6 -36.6 L-28.6 -25.4" />
+        <path d="M-38.6 -21.6 C-31 -12 -18 -10 -9.5 -14" stroke-width={1.1} />
+      </g>
+      {[[-38.8, -24.8], [-27.4, -37]].map(([bx, by]) => <circle key={bx} cx={bx} cy={by} r={1.3} fill="#F2C14E" />)}
+      {/* breast collar with a jewel */}
+      <path d="M-8 -6 C-14 -5 -19 -3 -22 1" fill="none" stroke={trim} stroke-width={2.2} stroke-linecap="round" />
+      <circle cx="-17" cy="-3.6" r="1.8" fill="#F2C14E" />
+      <circle cx="-17.4" cy="-4" r="0.7" fill="#fff" opacity={0.9} />
+      {/* saddle cloth, saddle, stirrup */}
+      <path d="M-9.5 -10 L13 -10.5 L14 2 C9 5.5 -4 5.5 -9 2 Z" fill="#000" opacity={0.25} transform="translate(1 1.5)" filter="url(#l3-blur1)" />
+      <Lit d="M-9.5 -10 L13 -10.5 L14 2 C9 5.5 -4 5.5 -9 2 Z" fill={cloth} />
+      <path d="M-9 2 C-4 5.5 9 5.5 14 2" fill="none" stroke="#F2C14E" stroke-width={1.4} />
+      <Lit d="M-10 -9.5 C-11.5 -14 -10.5 -17.5 -8 -18 C-6.5 -14 -2.5 -12.5 2 -12.5 C6.5 -12.5 9.5 -14.5 11.5 -17.5 C14 -17 15 -13.5 13.5 -9.5 Z" fill="#7A3A1E" />
+      <path d="M-8 -16.6 C-6 -13.2 -2 -11.6 2 -11.6 C6 -11.6 9 -13.4 11.2 -16.4" fill="none" stroke="#C47A4A" stroke-width={0.9} opacity={0.8} />
+      <path d="M3 -9.5 L3 3" stroke="#5A2A12" stroke-width={1.2} />
+      <path d="M0.6 3 L5.4 3 L4.6 6.6 L1.4 6.6 Z" fill="#F2C14E" />
+      <path d="M-14 -10 C-6 -15 6 -15 18 -11" fill="none" stroke="#fff" stroke-width={1.6} opacity={0.5} stroke-linecap="round" filter="url(#l3-blur1)" />
+      {/* brass collars where the pole goes in and out */}
+      <ellipse cx="0" cy="-12.6" rx="2.6" ry="1" fill="#E8B83E" />
+      <ellipse cx="0" cy="9.6" rx="2.6" ry="1" fill="#C8962E" />
     </g>
   );
 }
 
 function Carousel() {
-  const apex: Pt = [100, 16];
+  const apex: Pt = [100, 12];
   const N = 12, VS = 14;
-  const eave = (a0: number, a1: number, n: number) => ellPts(100, 60, 88, 14, a0, a1, n);
+  const eave = (a0: number, a1: number, n: number) => ellPts(100, 52, 88, 13, a0, a1, n);
   const roofOutline = poly([apex, ...eave(-90, 90, 36)]);
-  const poles: [number, number, number][] = [[-55, 0.84, 0], [55, 0.84, 1], [0, 1, 2]];
-  const saddles = ["#2F6FD0", "#3FA34D", "#D62839"], manes = ["#E9B23A", "#D9772A", "#E9B23A"];
+  // pole x, floor y, horse lift, scale, cloth, bridle; the back two are drawn first.
+  const back: [number, number, number, number, string, string][] = [[42, 144, 22, 0.78, "#2F6FD0", "#2F6FD0"], [158, 144, 27, 0.78, "#3FA34D", "#3FA34D"]];
+  const front: [number, number, number, number, string, string] = [97, 164, 30, 1.05, "#D62839", "#D62839"];
+  const horse = ([x, floor, lift, s, cloth, trim]: typeof front, far: boolean) => (
+    <g>
+      <rect x={x - 1.5 * s - 0.4} y={54} width={3 * s + 0.8} height={floor - 54} fill="url(#carousel-brass)" />
+      <ellipse cx={x} cy={floor} rx={4 * s + 1} ry={1.4} fill="#000" opacity={0.35} filter="url(#l3-blur1)" />
+      <ellipse cx={x} cy={floor - 0.6} rx={3 * s} ry={1} fill="#C8962E" />
+      <CarouselHorse x={x} y={floor - lift} s={s} cloth={cloth} trim={trim} far={far} />
+    </g>
+  );
   return (
     <Svg3>
       <defs>
         <L3Defs />
         <linearGradient id="carousel-brass" x1="0" x2="1"><stop offset="0" stop-color="#8A5E12" /><stop offset="0.35" stop-color="#FFE9A0" /><stop offset="0.6" stop-color="#D9A631" /><stop offset="1" stop-color="#7A5410" /></linearGradient>
         <linearGradient id="carousel-core" x1="0" x2="1"><stop offset="0" stop-color="#5E1A1A" /><stop offset="0.3" stop-color="#B52A2A" /><stop offset="1" stop-color="#3E0E0E" /></linearGradient>
+        <filter id="carousel-far" x="-10%" y="-10%" width="120%" height="120%">
+          <feColorMatrix type="matrix" values="0.8 0 0 0 0  0 0.79 0 0 0  0 0 0.82 0 0.02  0 0 0 1 0" />
+        </filter>
       </defs>
       <Shadow cx={100} cy={180} rx={90} ry={7} opacity={0.4} />
       {/* platform: front band and top */}
@@ -1017,23 +1149,16 @@ function Carousel() {
       <ellipse cx="100" cy="152" rx="86" ry="16" fill="#B5844E" />
       <ellipse cx="100" cy="152" rx="86" ry="16" fill="url(#l3-lit)" />
       <ellipse cx="100" cy="150" rx="70" ry="10" fill="none" stroke="#8E6234" stroke-width={0.8} opacity={0.6} />
+      {/* the two horses at the back */}
+      {back.map((h) => <g key={h[0]}>{horse(h, true)}</g>)}
       {/* central drum with mirrors */}
-      <Lit d="M82 66 L118 66 L118 150 C110 153 90 153 82 150 Z" fill="url(#carousel-core)" lit="l3-ao" />
+      <Lit d="M82 58 L118 58 L118 150 C110 153 90 153 82 150 Z" fill="url(#carousel-core)" lit="l3-ao" />
       {[90, 110].map((x) => (
         <g key={x}><ellipse cx={x} cy={100} rx={5.5} ry={12} fill="#F2C14E" /><ellipse cx={x} cy={100} rx={4} ry={10} fill="#BFE2F2" /><ellipse cx={x - 1.4} cy={96} rx={1.2} ry={4} fill="#fff" opacity={0.8} /></g>
       ))}
       <path d="M82 124 L118 124" stroke="#F2C14E" stroke-width={2} />
-      {/* brass poles and horses */}
-      {poles.map(([a, s, i]) => {
-        const x = 100 + 72 * Math.sin((a * PI) / 180), floor = 152 + 13 * Math.cos((a * PI) / 180);
-        return (
-          <g key={i}>
-            <rect x={x - 1.6} y={70} width={3.2} height={floor - 70} fill="url(#carousel-brass)" />
-            <ellipse cx={x} cy={floor} rx={4} ry={1.4} fill="#000" opacity={0.3} filter="url(#l3-blur1)" />
-            <Horse x={x} y={floor - 34 * s - (i === 2 ? 4 : 0)} s={s} saddle={saddles[i]} mane={manes[i]} />
-          </g>
-        );
-      })}
+      {/* the horse in front */}
+      {horse(front, false)}
       {/* striped cone roof */}
       <path d={roofOutline} fill="#FFF3DC" />
       {Array.from({ length: N }, (_, k) => {
@@ -1053,10 +1178,11 @@ function Carousel() {
       })}
       {eave(-90, 90, VS).map(([x, y]) => <g key={x}><circle cx={x} cy={y + 3} r={2.8} fill="#FFE27A" opacity={0.5} filter="url(#l3-blur1)" /><circle cx={x} cy={y + 3} r={1.5} fill="#FFF8D0" /></g>)}
       {/* finial and pennant */}
-      <path d="M100 16 L100 4" stroke="#8A5E12" stroke-width={1.6} />
-      <path d="M100.6 4 C106 5 112 6 118 7 C112 9 106 10 100.6 12 Z" fill="#D62839" />
-      <path d="M100.6 4 C106 5 112 6 118 7 C112 9 106 10 100.6 12 Z" fill="url(#l3-lit)" />
-      <circle cx="100" cy="16" r="3.4" fill="url(#carousel-brass)" />
+      <path d="M100 12 L100 2" stroke="#8A5E12" stroke-width={1.6} />
+      <path d="M100.6 2.4 C106 3.4 112 4.4 118 5.4 C112 7.4 106 8.4 100.6 10.4 Z" fill="#D62839" />
+      <path d="M100.6 2.4 C106 3.4 112 4.4 118 5.4 C112 7.4 106 8.4 100.6 10.4 Z" fill="url(#l3-lit)" />
+      <circle cx="100" cy="12" r="3.6" fill="url(#carousel-brass)" />
+      <circle cx="98.8" cy="10.8" r="1.1" fill="#fff" opacity={0.8} />
     </Svg3>
   );
 }
