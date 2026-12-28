@@ -669,30 +669,52 @@ function Dog() {
 // and scaled into place (CAT_HEAD_AT), so its details stay easy to adjust.
 const CAT_BODY = "M58 80 C50 94 50 114 56 132 C60 146 66 162 68 182 L152 182 C161 182 165 171 164 158 C162 132 150 112 134 98 C120 88 104 78 90 60 C84 68 72 76 58 80 Z";
 const CAT_HAUNCH = "M104 160 C102 140 114 124 132 123 C150 122 164 138 164 158 C164 173 156 182 142 182 L112 182 C106 178 104 170 104 160 Z";
+// the near hind foot lying flat: hock at the back, slim in the middle, a rounded paw with three toe bumps in front
+const CAT_FOOT =
+  "M162 178 C162 172 160 167.5 155.5 167 C150 166.8 146 169.5 140 171 C132 172.6 124 173.6 117 173.4 C113 173.2 110.5 171.4 107 170.6 " +
+  "C104.5 170 102.5 170.4 101 171.6 C99.4 170.6 96.6 170.8 95 172.4 C93 171.8 90.4 172.8 89.4 175.6 C88.6 178 89 181.4 92 182.6 C93 183 94 183 95 183 " +
+  "L157 183 C160.5 183 162 181 162 178 Z";
 const CAT_HEAD = "M70 22 C88 22 101 34 104 50 C106 64 99 77 88 83 C78 89 64 90 55 87 C46 85 39 79 37 72 C33 67 32 60 35 54 C35 45 39 36 46 30 C52 25 60 22 70 22 Z";
 const CAT_HEAD_AT = "translate(66 60) scale(0.8) translate(-68 -56)";
 
 function Cat() {
   const fur = "#D8843C", deep = "#B26628", stripe = "#9A4A16", cream = "#F6DEB8";
-  // the tail: a tapered tube lying behind on the ground, curling up at the tip
+  // the tail: a tapered tube lying behind on the ground, curling up at the tip.
+  // Points are spaced evenly along its length; side +1 is the outer (shaded) edge.
   const TP = [[146, 176], [172, 188], [196, 178], [186, 146]];
   const bz = (t: number) => {
     const u = 1 - t;
     return [0, 1].map((k) => u * u * u * TP[0][k] + 3 * u * u * t * TP[1][k] + 3 * u * t * t * TP[2][k] + t * t * t * TP[3][k]);
   };
-  const N = 28, spine: { x: number; y: number; nx: number; ny: number; h: number }[] = [];
+  const N = 48, spine: { x: number; y: number; nx: number; ny: number; h: number; s: number }[] = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N, [x, y] = bz(t), [xa, ya] = bz(Math.max(0, t - 0.01)), [xb, yb] = bz(Math.min(1, t + 0.01));
-    const l = Math.hypot(xb - xa, yb - ya);
-    spine.push({ x, y, nx: -(yb - ya) / l, ny: (xb - xa) / l, h: 6.6 - 2 * t });
+    const l = Math.hypot(xb - xa, yb - ya), q = spine[i - 1];
+    spine.push({ x, y, nx: -(yb - ya) / l, ny: (xb - xa) / l, h: 0, s: q ? q.s + Math.hypot(x - q.x, y - q.y) : 0 });
   }
-  const side = (s: number) => spine.map((p) => `${f(p.x + p.nx * p.h * s)} ${f(p.y + p.ny * p.h * s)}`);
+  const tailLen = spine[N].s;
+  for (const p of spine) p.h = 7.2 - 3.4 * Math.pow(p.s / tailLen, 1.3);
+  const at = (u: number) => spine.reduce((a, p) => (Math.abs(p.s - u * tailLen) < Math.abs(a.s - u * tailLen) ? p : a));
+  const side = (s: number, k = 1) => spine.map((p) => `${f(p.x + p.nx * p.h * s * k)} ${f(p.y + p.ny * p.h * s * k)}`);
   const sl = side(1), sr = side(-1), tipR = f(spine[N].h);
   const tail = `M${sl.join(" L")} A${tipR} ${tipR} 0 0 0 ${sr[N]} L${sr.reverse().join(" L")} Z`;
-  const rings = [0.12, 0.26, 0.4, 0.54, 0.67, 0.79, 0.9].map((t) => {
-    const p = spine[Math.round(t * N)], h = p.h + 2;
-    return `M${f(p.x + p.nx * h)} ${f(p.y + p.ny * h)} L${f(p.x - p.nx * h)} ${f(p.y - p.ny * h)}`;
-  }).join(" ");
+  // rings wrap round the tube (bowed toward the tip), closer together and darker toward the end
+  const rings = [0.1, 0.215, 0.325, 0.43, 0.53, 0.62, 0.705, 0.78, 0.85].map((u, i) => {
+    const p = at(u), h = p.h + 1.5, tx = p.ny, ty = -p.nx, b = p.h * 0.7;
+    return { w: p.h * 0.62, o: 0.55 + i * 0.03, d: `M${f(p.x + p.nx * h)} ${f(p.y + p.ny * h)} Q${f(p.x + tx * b)} ${f(p.y + ty * b)} ${f(p.x - p.nx * h)} ${f(p.y - p.ny * h)}` };
+  });
+  // short hairs along both edges, leaning toward the tip
+  const tailHair = (s: number, seed: number) => {
+    const r = rng(seed);
+    let d = "";
+    for (let i = 3; i < N; i += 1.5) {
+      const p = spine[Math.round(i)], tx = p.ny, ty = -p.nx;
+      const x = p.x + p.nx * (p.h - 0.8) * s + (r() - 0.5) * 0.8, y = p.y + p.ny * (p.h - 0.8) * s + (r() - 0.5) * 0.8;
+      const l = 1 + r() * 0.9, dx = (p.nx * s * 0.6 + tx * 0.8) * l, dy = (p.ny * s * 0.6 + ty * 0.8) * l;
+      d += `M${f(x)} ${f(y)} q${f(dx * 0.5 + tx * 0.3)} ${f(dy * 0.5 + ty * 0.3)} ${f(dx)} ${f(dy)}`;
+    }
+    return d;
+  };
   return (
     <Svg3>
       <defs>
@@ -700,6 +722,10 @@ function Cat() {
         <clipPath id="cat-body"><path d={CAT_BODY} /></clipPath>
         <clipPath id="cat-haunch"><path d={CAT_HAUNCH} /></clipPath>
         <clipPath id="cat-tail"><path d={tail} /></clipPath>
+        <clipPath id="cat-foot"><path d={CAT_FOOT} /></clipPath>
+        <radialGradient id="cat-paw" cx="0.38" cy="0.3" r="0.7">
+          <stop offset="0" stop-color="#FFF4E0" stop-opacity="0.3" /><stop offset="1" stop-color="#FFF4E0" stop-opacity="0" />
+        </radialGradient>
         <clipPath id="cat-head"><path d={CAT_HEAD} /></clipPath>
         <radialGradient id="cat-iris" cx="0.45" cy="0.55" r="0.6">
           <stop offset="0" stop-color="#F2E27A" /><stop offset="0.55" stop-color="#C6C24A" /><stop offset="1" stop-color="#7C8A26" />
@@ -708,14 +734,22 @@ function Cat() {
       </defs>
       <Shadow cx={114} cy={181} rx={62} ry={4.5} opacity={0.32} />
       <Shadow cx={172} cy={183} rx={20} ry={2.5} opacity={0.3} />
-      {/* tail with soft rings, darker at the tip */}
+      <Shadow cx={124} cy={182.6} rx={38} ry={2.2} opacity={0.4} />
+      <Shadow cx={98} cy={183} rx={10} ry={1.6} opacity={0.35} />
+      {/* tail: tapered, rings that wrap round it, a dark tip, fur at the edges */}
+      <path d={tailHair(1, 41)} fill="none" stroke={deep} stroke-width={0.8} stroke-linecap="round" opacity={0.7} />
+      <path d={tailHair(-1, 42)} fill="none" stroke={fur} stroke-width={0.8} stroke-linecap="round" opacity={0.7} />
       <g filter="url(#l3-grain)">
         <path d={tail} fill={fur} />
-        <g clip-path="url(#cat-tail)">
-          <path d={rings} stroke={stripe} stroke-width={4} opacity={0.7} filter="url(#l3-blur1)" />
-          <circle cx={spine[N].x} cy={spine[N].y} r={7} fill={stripe} opacity={0.75} filter="url(#l3-blur1)" />
+        <g clip-path="url(#cat-tail)" fill="none" stroke-linecap="round">
+          <g stroke={stripe} filter="url(#l3-blur1)">
+            {rings.map((g) => <path key={g.d} d={g.d} stroke-width={g.w} opacity={g.o} />)}
+          </g>
+          <circle cx={spine[N].x} cy={spine[N].y} r={6.5} fill={stripe} opacity={0.8} filter="url(#l3-blur1)" />
+          <path d={`M${side(-1, 0.42).join(" L")}`} stroke="#FFD9A8" stroke-width={2.2} opacity={0.45} filter="url(#l3-blur1)" />
+          <path d={`M${side(1, 0.8).join(" L")}`} stroke="#4A2006" stroke-width={3} opacity={0.4} filter="url(#l3-blur1)" />
         </g>
-        <path d={tail} fill="url(#l3-lit)" />
+        <path d={tail} fill="url(#l3-lit)" opacity={0.6} />
       </g>
       {/* far front leg, in shade */}
       <Lit d="M78 128 C78 146 80 160 80 172 C80 180 83 183 89 183 C95 183 96 179 94 172 C93 158 93 144 94 128 Z" fill={deep} lit="l3-litx" />
@@ -755,10 +789,37 @@ function Cat() {
         <path d={CAT_HAUNCH} fill="url(#l3-lit)" />
         <path d={CAT_HAUNCH} fill="url(#l3-ao)" />
       </g>
-      {/* hind paw on the ground */}
-      <path d="M94 175 C104 172 116 172 126 175" fill="none" stroke="#3A1A06" stroke-width={3} opacity={0.3} filter="url(#l3-blur1)" />
-      <Lit d="M90 179 C90 174.5 95 173 102 173 C111 173 119 174 124 176 C127 178 126 183 121 183 L93 183 C91 183 90 181.5 90 179 Z" fill="#D2843E" />
-      <path d="M94.5 179 l0 3.6 M99 178.5 l0 4.2" stroke="#8A4A1A" stroke-width={0.8} opacity={0.6} />
+      {/* hind foot lying flat from the hock forward: ginger with fading rings, a cream paw with soft toes */}
+      <path d="M98 172 C112 171 130 172 142 170 C148 168.5 152 166.5 158 167" fill="none" stroke="#3A1A06" stroke-width={4} opacity={0.32} filter="url(#l3-blur1)" />
+      <g filter="url(#l3-grain)">
+        <path d={CAT_FOOT} fill={fur} />
+        <g clip-path="url(#cat-foot)" fill="none" stroke-linecap="round">
+          <g stroke={stripe} filter="url(#l3-blur1)">
+            {[[152, 0.62, 3.4], [144, 0.52, 3.2], [135.5, 0.38, 3], [127, 0.22, 2.8]].map(([x, o, w]) => (
+              <path key={x} d={`M${x} 166 q-2.6 8.5 0 18`} stroke-width={w} opacity={o} />
+            ))}
+          </g>
+          <ellipse cx="100" cy="177" rx="15" ry="10" fill="#ECC08E" stroke="none" filter="url(#l3-soft)" />
+          <ellipse cx="98" cy="177" rx="9" ry="7" fill="#F0C898" stroke="none" filter="url(#l3-blur1)" />
+          <Strands cx={130} cy={175} rx={28} ry={5} n={50} len={3} angle={170} spread={12} color="#F4C08A" width={0.7} seed={35} opacity={0.4} />
+        </g>
+        <path d={CAT_FOOT} fill="url(#l3-lity)" opacity={0.7} />
+        <path d={CAT_FOOT} fill="url(#l3-ao)" />
+        <g clip-path="url(#cat-foot)">
+          {/* the paw is round: its own light, then a light top on each toe and soft shade between them */}
+          <ellipse cx="99" cy="177" rx="12" ry="8" fill="url(#cat-paw)" />
+          <g fill="none" stroke="#7A4A26" stroke-linecap="round" filter="url(#l3-blur1)">
+            <path d="M95 172.6 C94.6 175 95 178 96 180.6 M101 171.8 C100.6 174.4 101 177.4 102 180" stroke-width={1.6} opacity={0.55} />
+            <path d="M107.5 171 C108.5 174 110 177 112.5 179" stroke-width={2} opacity={0.25} />
+          </g>
+          <g fill="#fff" filter="url(#l3-blur1)">
+            {[[91.8, 174.4, 2.4], [98, 172.8, 2.4], [104, 172.2, 2.4]].map(([x, y, r]) => (
+              <ellipse key={x} cx={x} cy={y} rx={r} ry={r * 0.6} opacity={0.3} />
+            ))}
+          </g>
+          <path d="M90 181.8 C100 183.4 112 183.4 124 182.4" fill="none" stroke="#5A3010" stroke-width={2.4} opacity={0.3} filter="url(#l3-blur1)" />
+        </g>
+      </g>
       {/* near front leg with faint rings and a pale paw */}
       <path d="M78 132 C78 150 79 164 80 176" fill="none" stroke="#3A1A06" stroke-width={4} opacity={0.3} filter="url(#l3-blur1)" />
       <Lit d="M58 128 C58 146 60 160 60 172 C60 180 62 183 70 183 C78 183 79 179 78 172 C76 158 76 144 78 128 Z" fill="#E8A86C" lit="l3-litx" />

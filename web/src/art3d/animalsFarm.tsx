@@ -913,9 +913,57 @@ function Llama() {
 // ---------------------------------------------------------------------------
 // A reindeer with antlers and a small red knitted scarf (a Christmas present).
 
+// The body of a caribou: a deep chest, a small hump over the withers, a straight back
+// sloping a little to a round rump, and a belly that tucks up toward the hind legs.
 const DEER_BODY =
-  "M80 86 C100 90 126 90 146 86 C160 84 170 92 172 104 C174 118 168 129 156 133 C138 137 114 137 96 135 " +
-  "C80 133 68 129 60 121 C52 113 50 102 56 94 C62 88 70 86 80 86 Z";
+  "M70 76 C80 73 90 74.5 99 77.5 C114 80.5 136 84 152 86 C166 88 175 96 177.5 108 C179 117 176 126 173 131 " +
+  "C166 136 150 135 144 131 C140 128 133 126 124 127 C111 129 98 134 86 134 C74 134 64 131 59 124 " +
+  "C55 118 54 106 58 96 C61 88 64 80 70 76 Z";
+
+/** A reindeer front leg: x = front edge of the cannon, w = its width, k = the knee (carpus). */
+function deerFront(x: number, top: number, w: number, k: number, g = 180) {
+  const f = g - 12, h = g - 7;
+  return `M${x - 5.5} ${top} C${x - 5.5} ${top + (k - top) * 0.5} ${x - 2} ${k - 7} ${x - 1.4} ${k - 1.5} ` +
+    `C${x - 1} ${k + 2} ${x} ${k + 4} ${x + 0.3} ${k + 7} L${x + 0.3} ${f - 2} ` +
+    `C${x + 0.3} ${f + 1} ${x - 0.6} ${h - 2} ${x - 2} ${h} L${x + w + 1.5} ${h} ` +
+    `C${x + w + 2.5} ${h - 2} ${x + w + 3.6} ${f + 1.5} ${x + w + 3} ${f - 1} ` +
+    `C${x + w + 2.4} ${f - 3.5} ${x + w} ${f - 5} ${x + w} ${f - 8} L${x + w} ${k + 7} ` +
+    `C${x + w} ${k + 3} ${x + w + 1.8} ${k + 1} ${x + w + 1.8} ${k - 3} ` +
+    `C${x + w + 2.4} ${k - 9} ${x + w + 9} ${top + (k - top) * 0.45} ${x + w + 10} ${top} Z`;
+}
+
+/** A reindeer hind leg: the gaskin slopes back to the hock (hk), then the cannon drops straight. */
+function deerHind(x: number, top: number, w: number, hk: number, g = 180) {
+  const f = g - 12, h = g - 7;
+  return `M${x - 10} ${top} C${x - 9.5} ${top + 9} ${x - 3} ${hk - 8} ${x - 1} ${hk - 1} ` +
+    `C${x - 0.4} ${hk + 2} ${x} ${hk + 5} ${x + 0.3} ${hk + 8} L${x + 0.3} ${f - 2} ` +
+    `C${x + 0.3} ${f + 1} ${x - 0.6} ${h - 2} ${x - 2} ${h} L${x + w + 1.5} ${h} ` +
+    `C${x + w + 2.5} ${h - 2} ${x + w + 3.6} ${f + 1.5} ${x + w + 3} ${f - 1} ` +
+    `C${x + w + 2.4} ${f - 3.5} ${x + w} ${f - 5} ${x + w} ${f - 8} L${x + w} ${hk + 7} ` +
+    `C${x + w} ${hk + 3} ${x + w + 2.5} ${hk + 1} ${x + w + 3.5} ${hk - 3} ` +
+    `C${x + w + 4.5} ${hk - 7} ${x + w + 15} ${top + 10} ${x + w + 15.5} ${top} Z`;
+}
+
+/** The reindeer's broad, rounded hoof under a deerFront/deerHind leg (same x and w). */
+function deerHoof(x: number, w: number, g = 180) {
+  const h = g - 7;
+  return `M${x - 2} ${h} L${x + w + 1.5} ${h} C${x + w + 3} ${h + 2} ${x + w + 3.5} ${g - 2} ${x + w + 3} ${g} ` +
+    `L${x - 6} ${g} C${x - 6.8} ${g - 1} ${x - 6} ${g - 3.5} ${x - 4.2} ${g - 5.2} C${x - 3.5} ${h + 0.8} ${x - 2.8} ${h} ${x - 2} ${h} Z`;
+}
+
+/** Hoof, cleft, dewclaw and the pale hair fringe over the hoof. */
+function DeerFoot({ x, w, color, fringe }: { x: number; w: number; color: string; fringe: string }) {
+  const g = 180, h = g - 7;
+  return (
+    <g>
+      <Lit d={`M${x + w + 1.5} ${g - 11.5} C${x + w + 4.2} ${g - 11.5} ${x + w + 5.8} ${g - 9} ${x + w + 5.4} ${g - 6.6} C${x + w + 4.8} ${g - 5.2} ${x + w + 2.6} ${g - 5.8} ${x + w + 1.4} ${g - 7.8} Z`} fill={color} />
+      <Lit d={deerHoof(x, w, g)} fill={color} />
+      <path d={`M${x + w * 0.35} ${h + 0.6} C${x + w * 0.25} ${h + 3} ${x + w * 0.1} ${g - 2} ${x - 0.2} ${g}`} fill="none" stroke="#0E0906" stroke-width={0.8} opacity={0.7} />
+      <ellipse cx={x - 3} cy={h + 2.4} rx={1.4} ry={1} fill="#fff" opacity={0.35} filter="url(#l3-blur1)" />
+      <ellipse cx={x + w / 2} cy={h - 0.4} rx={w / 2 + 3} ry={1.5} fill={fringe} opacity={0.7} filter="url(#l3-blur1)" />
+    </g>
+  );
+}
 const DEER_NECK = "M88 90 C80 76 68 64 58 58 C52 54 46 57 46 64 C47 74 49 86 51 98 C53 108 56 115 60 121 C72 119 86 108 88 90 Z";
 const DEER_HEAD =
   "M59 54 C53 49 45 50 41 56 C36 64 29 71 23 77 C18 82 18 91 24 94 C30 96 36 93 41 89 C47 83 54 79 60 75 " +
@@ -986,8 +1034,9 @@ const DEER_STRANDS: [number, number, string, number, number][] = [
 ];
 
 function Reindeer() {
-  const coat = "#76573D", far = "#58402C", pale = "#ECE2D2", legDark = "#4A3828";
-  const nf = 60, ff = 74, nh = 150, fh = 136;
+  const coat = "#76573D", far = "#58402C", pale = "#ECE2D2", legDark = "#5E4532";
+  const nf = 66, ff = 80, nh = 155, fh = 140;
+  const legs = [deerFront(nf, 122, 6.5, 151), deerFront(ff, 122, 6, 150), deerHind(nh, 120, 6.5, 145), deerHind(fh, 122, 6, 144)];
   return (
     <Svg3>
       <defs>
@@ -997,8 +1046,22 @@ function Reindeer() {
         <clipPath id="reindeer-neck"><path d={DEER_NECK} /></clipPath>
         <clipPath id="reindeer-head"><path d={DEER_HEAD} /></clipPath>
         <clipPath id="reindeer-trunk"><path d={DEER_BODY} /><path d={DEER_NECK} /></clipPath>
-        <LegGrad id="reindeer-legn" top={coat} bottom={legDark} from={0.35} to={0.6} />
-        <LegGrad id="reindeer-legf" top={far} bottom="#3A2B1F" from={0.35} to={0.6} />
+        <clipPath id="reindeer-legs">{legs.map((d) => <path key={d} d={d} />)}</clipPath>
+        {/* a soft blur over the whole tile, for long thin shading strokes (l3-soft would cut them off at their box) */}
+        <filter id="reindeer-soft" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="2.4" /></filter>
+        {/* legs: body colour, darker toward the knee, paler below, a pale fringe over the hoof */}
+        <linearGradient id="reindeer-legn" gradientUnits="userSpaceOnUse" x1="0" y1="124" x2="0" y2="180">
+          <stop offset="0" stop-color={coat} /><stop offset="0.5" stop-color={legDark} /><stop offset="0.78" stop-color="#8A745E" />
+          <stop offset="0.86" stop-color="#A8957F" /><stop offset="0.9" stop-color="#D6CBB9" />
+        </linearGradient>
+        <linearGradient id="reindeer-legf" gradientUnits="userSpaceOnUse" x1="0" y1="124" x2="0" y2="180">
+          <stop offset="0" stop-color={far} /><stop offset="0.5" stop-color="#4C3826" /><stop offset="0.78" stop-color="#655341" />
+          <stop offset="0.86" stop-color="#7A6855" /><stop offset="0.9" stop-color="#A89A86" />
+        </linearGradient>
+        {/* the ear: short and furry, pale inside */}
+        <radialGradient id="reindeer-earin" cx="0.35" cy="0.6" r="0.7">
+          <stop offset="0" stop-color="#7E6650" /><stop offset="0.6" stop-color="#CDBEA6" /><stop offset="1" stop-color="#E6DCCB" />
+        </radialGradient>
         {/* the neck is paler than the body, almost white at the throat */}
         <linearGradient id="reindeer-neckg" gradientUnits="userSpaceOnUse" x1="82" y1="70" x2="50" y2="92">
           <stop offset="0" stop-color="#7A5C42" /><stop offset="0.5" stop-color="#A48C74" /><stop offset="1" stop-color="#D9CDBB" />
@@ -1011,38 +1074,59 @@ function Reindeer() {
         </linearGradient>
         <linearGradient id="reindeer-knit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8453C" /><stop offset="1" stop-color="#A3191C" /></linearGradient>
       </defs>
-      <Shadow cx={112} cy={181} rx={62} ry={4.5} opacity={0.3} />
-      {[nf, ff, nh, fh].map((x) => <Shadow key={x} cx={x + 4} cy={180} rx={9} ry={2.2} opacity={0.45} />)}
+      <Shadow cx={114} cy={181} rx={64} ry={4.5} opacity={0.3} />
+      {[nf, ff, nh, fh].map((x) => <Shadow key={x} cx={x + 2} cy={180} rx={11} ry={2.4} opacity={0.45} />)}
       {/* far antler (behind everything on the head) */}
       <Antler tubes={ANTLER_FAR} color="#4E3C2F" light="#7A644F" dark="#20170F" />
       {/* far legs */}
-      <Lit d={frontLeg(ff, 118, 7.5)} fill="url(#reindeer-legf)" lit="l3-litx" />
-      <Lit d={hindLeg(fh, 120, 7.5)} fill="url(#reindeer-legf)" lit="l3-litx" />
-      <Lit d={hoof(ff, 8.5, 180, 6)} fill="#221A15" /><Lit d={hoof(fh, 8.5, 180, 6)} fill="#221A15" />
-      {/* near legs, pale band above the broad hooves */}
-      <Lit d={frontLeg(nf, 116, 8)} fill="url(#reindeer-legn)" lit="l3-litx" />
-      <Lit d={hindLeg(nh, 118, 8)} fill="url(#reindeer-legn)" lit="l3-litx" />
-      <path d={`M${nf - 2} 170 L${nf + 9} 170 M${nh - 2} 170 L${nh + 9} 170`} stroke={pale} stroke-width={3} opacity={0.7} filter="url(#l3-blur1)" />
-      <Lit d={hoof(nf, 9, 180, 6)} fill="#2E2620" /><Lit d={hoof(nh, 9, 180, 6)} fill="#2E2620" />
-      {/* body: brown back, pale belly and rump */}
+      <Lit d={legs[1]} fill="url(#reindeer-legf)" lit="l3-litx" />
+      <Lit d={legs[3]} fill="url(#reindeer-legf)" lit="l3-litx" />
+      <DeerFoot x={ff} w={6} color="#1C1511" fringe="#A89A86" /><DeerFoot x={fh} w={6} color="#1C1511" fringe="#A89A86" />
+      {/* near legs: knee and hock catch the light */}
+      <Lit d={legs[0]} fill="url(#reindeer-legn)" lit="l3-litx" />
+      <Lit d={legs[2]} fill="url(#reindeer-legn)" lit="l3-litx" />
+      <g clip-path="url(#reindeer-legs)">
+        <g fill="#fff" opacity={0.22} filter="url(#l3-blur1)">
+          <ellipse cx={nf} cy={150} rx={1.6} ry={2.8} />
+          <ellipse cx={nh + 9} cy={141.5} rx={1.6} ry={2.8} />
+        </g>
+      </g>
+      <DeerFoot x={nf} w={6.5} color="#2A211B" fringe={pale} /><DeerFoot x={nh} w={6.5} color="#2A211B" fringe={pale} />
+      {/* the body's shadow over the tops of the legs */}
+      <g clip-path="url(#reindeer-legs)">
+        <g filter="url(#reindeer-soft)">
+          <path d="M56 133 C80 140 110 134 130 129 C146 127 158 137 178 131" fill="none" stroke="#1A120B" stroke-width={7} opacity={0.28} />
+        </g>
+      </g>
+      {/* body: brown coat, a darker band along the flank, pale belly, white rump patch */}
       <g filter="url(#l3-grain)">
         <path d={DEER_BODY} fill={coat} />
         <g clip-path="url(#reindeer-body)">
-          <ellipse cx="108" cy="142" rx="52" ry="14" fill={pale} filter="url(#l3-soft)" />
-          <ellipse cx="173" cy="108" rx="8" ry="15" fill={pale} opacity={0.85} filter="url(#l3-soft)" />
+          <g filter="url(#reindeer-soft)">
+            <path d="M66 112 C92 120 124 116 150 108 L152 122 C124 128 92 132 66 126 Z" fill="#3A291B" opacity={0.4} />
+            <path d="M58 131 C80 142 112 137 147 129" fill="none" stroke={pale} stroke-width={8} />
+          </g>
+          {/* the white rump patch, a crescent along the back of the haunch below the tail */}
+          <path d="M170 94 C176 99 180 108 179.5 118 C179 126 176 132 171 133 C171 124 172.5 116 172 108 C171.6 102 170.5 98 170 94 Z" fill={pale} filter="url(#l3-blur1)" />
         </g>
         <path d={DEER_BODY} fill="url(#l3-lit)" />
         <path d={DEER_BODY} fill="url(#l3-ao)" opacity={0.5} />
-        <g clip-path="url(#reindeer-body)" filter="url(#l3-soft)" fill="none" stroke-linecap="round">
-          <path d="M140 92 C134 106 136 120 144 132" stroke="#000" stroke-width={5} opacity={0.14} />
-          <path d="M92 92 C90 106 88 118 82 130" stroke="#000" stroke-width={5} opacity={0.12} />
-          <path d="M76 124 C100 128 130 129 162 124" stroke="#2A1C10" stroke-width={4} opacity={0.18} />
-          <path d="M72 90 C100 94 130 92 160 88" stroke="#fff" stroke-width={4} opacity={0.3} />
-          <path d="M152 92 C164 94 170 104 168 116" stroke="#fff" stroke-width={3} opacity={0.2} />
+        {/* muscles: the shoulder blade and the round haunch, with the hollows behind and before them */}
+        <g clip-path="url(#reindeer-body)" filter="url(#reindeer-soft)" fill="none" stroke-linecap="round">
+          <path d="M106 86 C104 100 101 116 94 130" stroke="#1E140C" stroke-width={5} opacity={0.2} />
+          <path d="M96 84 C102 96 102 110 97 122" stroke="#fff" stroke-width={6} opacity={0.12} />
+          <path d="M86 106 C108 110 130 108 150 101" stroke="#fff" stroke-width={5} opacity={0.1} />
+          <path d="M140 90 C133 104 135 118 143 130" stroke="#1E140C" stroke-width={5} opacity={0.18} />
+          <ellipse cx="158" cy="106" rx="9" ry="13" fill="#fff" opacity={0.12} />
+          <path d="M72 78 C96 80 128 85 160 91" stroke="#fff" stroke-width={4} opacity={0.3} />
+          <path d="M162 94 C171 98 174 108 172 120" stroke="#fff" stroke-width={3} opacity={0.2} />
         </g>
       </g>
-      <Lit d="M166 94 C171 91.5 175 95 174.5 101 C174 106 171 108 168 106 C166 103 165.5 98 166 94 Z" fill="#F2EBDF" />
-      <path d="M166 94 C171 91.5 175 95 174.5 99 C171 97.5 168 97 166 97.5 Z" fill="#5E4530" />
+      {/* short tail, white below */}
+      <path d="M169 91 C173 89.5 177.5 92 179 97 C180 102 178.6 107 176 108 C173 106 170 99 169 91 Z" fill="#000" opacity={0.2} transform="translate(-1 1.5)" filter="url(#l3-blur1)" />
+      <Lit d="M169 91 C173 89.5 177.5 92 179 97 C180 102 178.6 107 176 108 C173 106 170 99 169 91 Z" fill="#F2EBDF" />
+      <path d="M169 91 C173 89.5 177.5 92 179 97 C179.4 99 179.4 100.5 179.2 102 C176.6 98.6 173 96.4 169.6 95.6 Z" fill="#5E4530" />
+      <path d="M173.5 99 C175 101.5 176 104 176.4 106.5" fill="none" stroke="#C9BCA8" stroke-width={0.7} stroke-linecap="round" />
       {/* neck with the long pale throat mane */}
       <g filter="url(#l3-grain)">
         <path d={DEER_NECK} fill="url(#reindeer-neckg)" />
@@ -1051,7 +1135,9 @@ function Reindeer() {
         <path d="M60 123 C72 121 87 109 89 89" fill="none" stroke={coat} stroke-width={12} opacity={0.9} filter="url(#l3-soft)" clip-path="url(#reindeer-neck)" />
         <path d="M86 84 C82 98 74 110 62 120" fill="none" stroke="#3A2A1C" stroke-width={5} opacity={0.12} filter="url(#l3-soft)" clip-path="url(#reindeer-neck)" />
       </g>
-      <path d="M62 124 C74 121 88 109 90 88" fill="none" stroke={coat} stroke-width={8} opacity={0.75} filter="url(#l3-soft)" clip-path="url(#reindeer-trunk)" />
+      <path d="M62 124 C74 121 88 109 90 88" fill="none" stroke={coat} stroke-width={11} opacity={0.85} filter="url(#l3-soft)" clip-path="url(#reindeer-trunk)" />
+      {/* the dark crest of the neck runs on into the shoulder hump */}
+      <path d="M66 66 C74 72 82 79 88 88 C90 92 90 96 89 100" fill="none" stroke={coat} stroke-width={9} opacity={0.8} filter="url(#l3-soft)" clip-path="url(#reindeer-trunk)" />
       <Locks k="reindeer" locks={DEER_MANE} colors={["#E6DCCB", "#D9CCB8", "#EDE5D8", "#DFD3C1"]} shade={0.22} strands={DEER_STRANDS} shadeColor="#3A2A1C" />
       {/* red knitted scarf around the neck, one end hanging down the chest */}
       <path d="M46 74 C58 74 70 72 80 66 L86 76 C74 84 60 88 48 88 Z" fill="#000" opacity={0.25} transform="translate(1 3)" filter="url(#l3-soft)" />
@@ -1063,7 +1149,7 @@ function Reindeer() {
       <path d="M46 74 C58 74 70 72 80 66 L86 76 C74 84 60 88 48 88 Z" fill="url(#l3-lit)" opacity={0.6} />
       <Lit d="M50 84 C54 82 60 83 62 87 C60 91 54 92 51 90 Z" fill="#C42A26" />
       {/* ears and head */}
-      <Lit d="M60 60 C66 55 74 55 79 59 C73 63 66 63 60 62 Z" fill={far} />
+      <Lit d="M60 58 C62 52.5 67 49 72.5 48.5 C75.5 48.5 76.5 50.5 75 52.8 C72.5 56.4 66 58.8 60.5 59.6 Z" fill={far} />
       <g filter="url(#l3-grain)">
         <path d={DEER_HEAD} fill={coat} />
         <g clip-path="url(#reindeer-head)">
@@ -1073,8 +1159,14 @@ function Reindeer() {
         </g>
         <path d={DEER_HEAD} fill="url(#l3-lit)" opacity={0.85} />
       </g>
-      <Lit d="M58 60 C64 56 72 56 77 61 C71 65 64 65 58 63 Z" fill={coat} />
-      <path d="M61 60.5 C66 59.5 70 60 73 61.5 C69 63 65 63 61 62 Z" fill="#3A2A1E" opacity={0.6} />
+      {/* near ear: short and furry, the pale inside turned toward us */}
+      <path d="M57 62 C59.5 56.5 66 53.5 72.5 54 C76.5 54.3 78 56.4 76.5 58.8 C73.5 62.6 65.5 64.8 57.5 64.4 Z" fill="#000" opacity={0.25} transform="translate(0.6 1.4)" filter="url(#l3-blur1)" />
+      <Lit d="M57 62 C59.5 56.5 66 53.5 72.5 54 C76.5 54.3 78 56.4 76.5 58.8 C73.5 62.6 65.5 64.8 57.5 64.4 Z" fill={coat} />
+      <path d="M60.5 61.6 C63 58.2 67.5 56.4 72.6 56.6 C74 56.8 74.4 57.8 73.4 58.9 C71 61.2 65.5 62.4 60.5 62.4 Z" fill="url(#reindeer-earin)" />
+      <g fill="none" stroke-linecap="round">
+        <path d="M66 54.6 l1.1 -1.6 M70 54 l1.4 -1.3 M74 54.5 l1.6 -0.8 M77 57.2 l1.5 0.2" stroke={coat} stroke-width={0.9} />
+        <path d="M63 62.2 l1.2 -1.4 M66 61.8 l1.4 -1.5 M69 61 l1.4 -1.4" stroke="#fff" stroke-width={0.6} opacity={0.5} />
+      </g>
       {/* near antler: main beam and tines, with a light edge */}
       <Antler tubes={ANTLER_NEAR} color="#7A6150" light="#B89C82" dark="#2E2219" shadow />
       {/* dark nose (not glowing), mouth, eye */}
