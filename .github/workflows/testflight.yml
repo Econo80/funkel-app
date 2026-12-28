@@ -32,9 +32,9 @@ jobs:
       # the runner's default Xcode can be older. Prefer a release over a beta.
       - name: Select the newest Xcode (27 once available)
         run: |
-          # Newest release Xcode by its real version (folder names vary; betas are skipped).
+          # Newest release Xcode by its real version (folder names vary; betas and release candidates are skipped).
           for app in /Applications/Xcode*.app; do
-            case "$app" in *[Bb]eta*) continue ;; esac
+            case "$app" in *[Bb]eta*|*[Rr]elease_[Cc]andidate*|*_RC*) continue ;; esac
             v=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null) || continue
             echo "$v $app"
           done | sort -V | tee xcodes.txt

@@ -57,9 +57,9 @@ jobs:
       # Same Xcode as TestFlight, so CI tests what we ship (App Store Connect needs the iOS 27 SDK from April 2027).
       - name: Select the newest Xcode (27 once available)
         run: |
-          # Newest release Xcode by its real version (folder names vary; betas are skipped).
+          # Newest release Xcode by its real version (folder names vary; betas and release candidates are skipped).
           for app in /Applications/Xcode*.app; do
-            case "$app" in *[Bb]eta*) continue ;; esac
+            case "$app" in *[Bb]eta*|*[Rr]elease_[Cc]andidate*|*_RC*) continue ;; esac
             v=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null) || continue
             echo "$v $app"
           done | sort -V | tee xcodes.txt
