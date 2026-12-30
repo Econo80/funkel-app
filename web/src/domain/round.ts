@@ -216,6 +216,37 @@ export function submitText(s: RoundState): RoundState {
   return record(s, writtenMatches(s.textInput, format.answer, format.caseSensitive));
 }
 
+// MARK: Leaving and coming back
+
+/**
+ * What is kept of a round the child left before the end: the same questions and
+ * the answers given so far. Coming back continues it, so leaving can't wipe out
+ * a mistake.
+ */
+export interface OpenRound {
+  questions: Question[];
+  results: boolean[];
+  correctContentIds: string[];
+  allowsNegative: boolean;
+  /** When it was started or last answered (ISO). */
+  savedAt: string;
+}
+
+export function openRoundOf(s: RoundState, now = new Date()): OpenRound {
+  return { questions: s.questions, results: s.results, correctContentIds: s.correctContentIds, allowsNegative: s.allowsNegative, savedAt: now.toISOString() };
+}
+
+/** Continues at the first unanswered question; all answered: the round is finished. */
+export function resumeRound(o: OpenRound): RoundState {
+  const s = startRound(o.questions, o.allowsNegative);
+  const answered = Math.min(o.results.length, o.questions.length);
+  const results = o.results.slice(0, answered);
+  if (answered >= o.questions.length) {
+    return { ...s, index: Math.max(o.questions.length - 1, 0), results, correctContentIds: o.correctContentIds, phase: "finished" };
+  }
+  return { ...s, index: answered, results, correctContentIds: o.correctContentIds, houseCell: firstHouseCell(o.questions[answered]) };
+}
+
 // MARK: Advancing
 
 export function next(s: RoundState): RoundState {

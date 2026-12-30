@@ -4,7 +4,7 @@ import type { SubjectDescriptor } from "../content/types";
 import { skillTally } from "../domain/weekly";
 import { TEST_QUESTIONS, lastThinkingTest, makeThinkingTest, recordThinkingTest, shouldStopTest, type ThinkingTestResult } from "../domain/thinkingTest";
 import { formatLevelAge } from "./WeeklyOverview";
-import { recordRound, subjectDifficulty, scoreOf, type Profile, type RoundSummary } from "../domain/profile";
+import { openRoundKey, recordRound, subjectDifficulty, scoreOf, withOpenRound, type Profile, type RoundSummary } from "../domain/profile";
 import { correctAnswerText, houseCellValue, onlyCaseDiffers, spokenText, type AnswerOption, type NumberHouse, type Question } from "../domain/question";
 import { systemRng } from "../domain/random";
 import * as R from "../domain/round";
@@ -34,6 +34,10 @@ export function RoundScreen({ library, subject, profile, speechLocale, test = fa
   const [testResult, setTestResult] = useState<{ result: ThinkingTestResult; stars: number; previous?: ThinkingTestResult }>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The newest profile, for saving from effects (an answer may come before the last save is back).
+  const latest = useRef(profile);
+  latest.current = profile;
+  const openKey = openRoundKey(subject.languageCode, subject.id, test);
   // Recomputed for "play again", so a level-up applies to the very next round.
   const difficulty = useMemo(() => subjectDifficulty(profile, subject.languageCode, subject.id), [profile, attempt]);
 
@@ -44,6 +48,13 @@ export function RoundScreen({ library, subject, profile, speechLocale, test = fa
     setState(undefined);
     (async () => {
       try {
+        // A round left before the end continues where it stopped, with the same questions.
+        const open = latest.current.openRounds?.[openKey];
+        if (open && open.questions.length > 0) {
+          const kept = test && shouldStopTest(open.results) ? { ...open, questions: open.questions.slice(0, open.results.length) } : open;
+          if (!cancelled) setState(R.resumeRound(kept));
+          return;
+        }
         const progress = profile.progress[`${subject.languageCode}/${subject.id}`];
         const provider = await providerFor(subject, library, { country: profile.country, seen: progress?.seenContentIds });
         const recent = new Set(progress?.recentCorrectContentIds ?? []);
@@ -64,21 +75,29 @@ export function RoundScreen({ library, subject, profile, speechLocale, test = fa
     setState((s) => (s ? { ...s, questions: s.questions.slice(0, s.results.length) } : s));
   }, [state?.results.length]);
 
+  // Keep the round after every answer (and as soon as it starts), so leaving and
+  // starting again continues it instead of rolling new questions.
+  useEffect(() => {
+    if (!state || state.phase === "finished" || state.questions.length === 0) return;
+    void onSave(withOpenRound(latest.current, openKey, R.openRoundOf(state)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.results.length, state?.questions.length]);
+
   // Save when finished.
   useEffect(() => {
     if (state?.phase !== "finished" || summary || testResult || state.results.length === 0) return;
     stopSpeaking();
     if (test) {
-      const previous = lastThinkingTest(profile);
-      const { profile: updated, result, stars } = recordThinkingTest(profile, {
+      const previous = lastThinkingTest(latest.current);
+      const { profile: updated, result, stars } = recordThinkingTest(latest.current, {
         points: R.correctCount(state), total: TEST_QUESTIONS, subjectId: subject.id, languageCode: subject.languageCode,
         skills: skillTally(state.questions.map((q) => q.skill), state.results),
       });
       setTestResult({ result, stars, previous });
-      void onSave(updated);
+      void onSave(withOpenRound(updated, openKey, undefined));
       return;
     }
-    const { profile: updated, summary: s } = recordRound(profile, {
+    const { profile: updated, summary: s } = recordRound(latest.current, {
       subjectId: subject.id,
       languageCode: subject.languageCode,
       correct: R.correctCount(state),
@@ -89,7 +108,7 @@ export function RoundScreen({ library, subject, profile, speechLocale, test = fa
       skills: skillTally(state.questions.map((q) => q.skill), state.results),
     });
     setSummary(s);
-    void onSave(updated);
+    void onSave(withOpenRound(updated, openKey, undefined));
   }, [state?.phase]);
 
   const close = () => { stopSpeaking(); onClose(); };
