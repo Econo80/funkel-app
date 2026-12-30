@@ -1,8 +1,9 @@
 import Foundation
 
-/// One screen of a round. Built at runtime by a `QuestionProvider`; never persisted.
+/// One screen of a round. Built at runtime by a `QuestionProvider`; kept
+/// (as JSON) only while its round is open, see `OpenRound`.
 /// All text is already in the learning language.
-struct Question: Identifiable, Equatable, Sendable {
+struct Question: Identifiable, Equatable, Codable, Sendable {
     let id: UUID
     let subjectID: String
     /// Optional content id, used to avoid repeats across rounds.
@@ -59,7 +60,7 @@ struct Question: Identifiable, Equatable, Sendable {
     }
 }
 
-enum QuestionVisual: Equatable, Sendable {
+enum QuestionVisual: Equatable, Codable, Sendable {
     /// A single large emoji picture.
     case emoji(String)
     /// `count` copies of `symbol` laid out for counting.
@@ -75,14 +76,14 @@ enum QuestionVisual: Equatable, Sendable {
     case statements(lines: [String])
 }
 
-enum QuestionFormat: Equatable, Sendable {
+enum QuestionFormat: Equatable, Codable, Sendable {
     case multipleChoice(options: [AnswerOption], correctIndex: Int)
     case numberEntry(answer: Int)
     /// Tap tiles in order: letters for spelling, words for sentence building.
     case buildSequence(tiles: [String], answer: [String])
 }
 
-struct AnswerOption: Identifiable, Equatable, Sendable {
+struct AnswerOption: Identifiable, Equatable, Codable, Sendable {
     let id: Int
     let text: String
     /// When set and pictures are enabled, the option shows the emoji large

@@ -156,6 +156,43 @@ final class RoundViewModel {
         phase = .feedback(isCorrect: isCorrect)
     }
 
+    // MARK: Leaving and coming back
+
+    /// The round so far, kept so leaving and starting the subject again continues it.
+    func openRound(at now: Date = .now) -> OpenRound {
+        OpenRound(
+            questions: questions,
+            results: results,
+            correctContentIDs: correctContentIDs,
+            allowsNegative: difficulty.maths.allowsNegativeResults,
+            savedAt: now
+        )
+    }
+
+    /// Continues a round left before the end: the same questions, the answers
+    /// given so far, at the first unanswered question. When everything was
+    /// answered the round comes back finished, so it is counted then. A
+    /// Denk-Test left after four wrong in a row ends there.
+    static func resuming(_ open: OpenRound, subject: SubjectDescriptor, difficulty: Difficulty, isTest: Bool = false) -> RoundViewModel {
+        var kept = difficulty
+        kept.maths.allowsNegativeResults = open.allowsNegative
+        var questions = open.questions
+        if isTest, ThinkingTest.shouldStop(open.results), questions.count > open.results.count {
+            questions = Array(questions.prefix(open.results.count))
+        }
+        let model = RoundViewModel(subject: subject, questions: questions, difficulty: kept, isTest: isTest)
+        let answered = min(open.results.count, questions.count)
+        model.results = Array(open.results.prefix(answered))
+        model.correctContentIDs = open.correctContentIDs
+        if answered >= questions.count {
+            model.index = max(questions.count - 1, 0)
+            model.phase = .finished
+        } else {
+            model.index = answered
+        }
+        return model
+    }
+
     // MARK: Outcome
 
     var outcome: RoundOutcome {

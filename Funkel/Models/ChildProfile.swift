@@ -32,6 +32,9 @@ final class ChildProfile {
     /// Everything the web app keeps that this app doesn't use yet (garden,
     /// farm, games, Sudoku …), as JSON, so backups round-trip without losses.
     var backupExtras: Data? = nil
+    /// Rounds left before the end, as JSON keyed by `openRoundKey` (see
+    /// ChildProfile+OpenRounds.swift). Device-only: not part of backups.
+    var openRoundsData: Data? = nil
     var currentStreak: Int
     var longestStreak: Int
     var lastPlayedDay: Date?

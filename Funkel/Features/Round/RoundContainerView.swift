@@ -21,6 +21,11 @@ struct RoundContainerView: View {
         environment.content.language(code: subject.languageCode)?.speechLocale ?? subject.languageCode
     }
 
+    /// Where this subject's round left before the end is kept (the Denk-Test separately).
+    private var openRoundKey: String {
+        ChildProfile.openRoundKey(language: subject.languageCode, subjectID: subject.id, test: isTest)
+    }
+
     var body: some View {
         ZStack {
             Palette.background.ignoresSafeArea()
@@ -67,10 +72,29 @@ struct RoundContainerView: View {
         .onChange(of: viewModel?.phase) { _, phase in
             if phase == .finished { finish() }
         }
+        // Keep the round after every answer, so leaving and starting again continues it.
+        .onChange(of: viewModel?.results.count) { _, _ in
+            keepOpenRound(viewModel)
+        }
     }
 
     private func start() {
         summary = nil
+        // Each subject has its own level (PLAN.md §5.4); recomputed for "play again".
+        var difficulty = profile.difficulty(for: subject.id, language: subject.languageCode)
+        if let forced = AppLaunch.forcedVocabularyType {
+            difficulty.vocabulary.questionTypeWeights = [forced: 1]
+        }
+
+        // A round left before the end continues where it stopped, with the same questions.
+        if let open = profile.openRound(for: openRoundKey), !open.questions.isEmpty {
+            let resumed = RoundViewModel.resuming(open, subject: subject, difficulty: difficulty, isTest: isTest)
+            viewModel = resumed
+            // Everything was answered before leaving: count it now.
+            if resumed.phase == .finished { finish(resumed) }
+            return
+        }
+
         do {
             let progress = profile.subjectProgress(for: subject.id, language: subject.languageCode)
             guard let provider = try QuestionProviderFactory.provider(
@@ -79,24 +103,33 @@ struct RoundContainerView: View {
                 loadFailed = true
                 return
             }
-            // Each subject has its own level (PLAN.md §5.4); recomputed for "play again".
-            var difficulty = profile.difficulty(for: subject.id, language: subject.languageCode)
-            if let forced = AppLaunch.forcedVocabularyType {
-                difficulty.vocabulary.questionTypeWeights = [forced: 1]
-            }
             let recent = progress?.recentCorrectContentIDs ?? []
             let questions = isTest
                 ? ThinkingTest.makeTest(provider: provider, age: profile.age)
                 : provider.makeQuestions(count: profile.roundLength, difficulty: difficulty, recentlyCorrect: Set(recent))
-            viewModel = RoundViewModel(subject: subject, questions: questions, difficulty: difficulty, isTest: isTest)
+            let model = RoundViewModel(subject: subject, questions: questions, difficulty: difficulty, isTest: isTest)
+            viewModel = model
+            // Kept from the start, so leaving before the first answer brings back the same questions.
+            keepOpenRound(model)
         } catch {
             loadFailed = true
         }
     }
 
-    private func finish() {
-        guard summary == nil, testResult == nil, let viewModel, !viewModel.results.isEmpty else { return }
+    /// Stores the round so far on the profile (it survives closing the app).
+    private func keepOpenRound(_ model: RoundViewModel?) {
+        guard let model, model.phase != .finished, !model.questions.isEmpty else { return }
+        profile.setOpenRound(model.openRound(), for: openRoundKey)
+        try? modelContext.save()
+    }
+
+    /// Records the finished round. `finished` is the round just resumed, before the view has it.
+    private func finish(_ finished: RoundViewModel? = nil) {
+        guard summary == nil, testResult == nil, let viewModel = finished ?? self.viewModel, !viewModel.results.isEmpty else { return }
         environment.speech.stop()
+        // Counted now, so no longer open. Cleared before recording: the recorder's
+        // save stores both together, so a round can't be counted twice.
+        profile.setOpenRound(nil, for: openRoundKey)
         if isTest {
             let previous = profile.thinkingTests.last
             let outcome = viewModel.outcome
