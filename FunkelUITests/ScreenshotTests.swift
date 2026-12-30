@@ -129,7 +129,10 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["profile-Lena"].tap()
         snap("21-large-text-home", app, waitFor: app.buttons["subject-maths"])
         open("subject-maths", app)
-        snap("22-large-text-maths-age-5", app, waitFor: app.buttons["answer-correct"].firstMatch, settle: 1.5)
+        // Huge text stacks the answers in one lazy column, so the right one may be
+        // below the fold (and not yet created): wait for any answer.
+        let anyAnswer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'answer-'")).firstMatch
+        snap("22-large-text-maths-age-5", app, waitFor: anyAnswer, settle: 1.5)
         app.buttons["round-close"].tap()
 
         switchTo("Emil", app)
